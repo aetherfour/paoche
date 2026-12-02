@@ -61,6 +61,21 @@ button:disabled{opacity:.4;box-shadow:none}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}.hint:empty{display:none}
 .tog{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink);font-weight:700}
 .tog input{width:22px;height:22px;min-height:0;accent-color:var(--or)}
+.dash{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.fig.sm{min-height:220px}
+.sync-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--line);background:var(--soft);font-weight:700;font-size:15px}
+.sync-bar span{flex:1 1 220px}
+.desk{display:none!important}
+@media(min-width:1000px){
+  main{max-width:1440px}
+  .mob{display:none!important}.desk{display:flex!important}.shiftbar:not(.on){display:none}
+  .dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"k c" "h h" "t l" "b g";gap:20px}
+  .a-k{grid-area:k;align-content:start}.a-c{grid-area:c}.a-h{grid-area:h}.a-t{grid-area:t}.a-l{grid-area:l}.a-b{grid-area:b}.a-g{grid-area:g}
+  .a-k.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .a-c .fig{min-height:300px}
+  .hm{grid-template-columns:2.6em repeat(12,minmax(0,1fr));font-size:13px}.hm button{min-height:44px;font-size:15px}
+}
+.lent td,.lent th{padding:8px 6px}
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--line);background:var(--soft);font-weight:700;font-size:15px}
 .install span{flex:1 1 220px}
 .chips{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;margin-top:6px}
@@ -142,7 +157,7 @@ pre,.scroll{overflow-x:auto}
 <body>
 <header class="tape">
   <div class="tick top" data-tick="date" aria-hidden="true"></div>
-  <div class="band"><h1>跑車，順起來</h1><span class="sync" id="sync">存在手機</span></div>
+  <div class="band"><h1>跑車，順起來</h1><span class="sync" id="sync">存在本機</span></div>
   <div class="tick bot" data-tick="date" aria-hidden="true"></div>
 </header>
 <nav><a href="#calc" data-v="calc">算一單</a><a href="#stats" data-v="stats">成效分析</a><a href="#log" data-v="log">接單紀錄</a><a href="#settings" data-v="settings">費率設定</a></nav>
@@ -205,20 +220,26 @@ pre,.scroll{overflow-x:auto}
 </section>
 
 <section class="view" id="v-stats">
+  <div class="sync-bar mob" id="toPcBar"><span>想在電腦大螢幕看分析？</span><button class="pri" type="button" data-share>傳到電腦</button></div>
+  <div class="sync-bar desk" id="fromPhoneBar"><span id="impInfo">在手機按「傳到電腦」，把檔案用 LINE 傳給自己，再到這裡匯入。</span><button class="pri" type="button" data-import>匯入手機資料</button></div>
   <div class="periods">
     <button data-p="day" type="button">日</button><button data-p="week" type="button">週</button><button data-p="month" type="button">月</button>
     <div class="pnav"><button id="prev" type="button" aria-label="上一期">‹</button><span class="ptitle" id="ptitle"></span><button id="next" type="button" aria-label="下一期">›</button></div>
   </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card" style="margin-top:16px"><h2 id="chartTitle">每日淨利</h2><div class="fig"><svg id="chart" role="img" aria-label="淨利長條圖"></svg></div></div>
-  <div class="card" style="margin-top:16px"><h2>錢去了哪裡</h2><div id="breakdown"></div><p class="hint" id="kmLine"></p></div>
-  <div class="card" style="margin-top:16px"><h2>回金斷層</h2><div id="gapBox"></div></div>
-  <div class="card" style="margin-top:16px">
-    <h2>什麼時候跑最划算</h2>
-    <div class="hmctl"><select id="hmMetric" aria-label="熱力圖指標"><option value="wage">時薪</option><option value="profit">總淨利</option><option value="avg">平均每單淨利</option><option value="count">單數</option></select><select id="hmRange" aria-label="熱力圖期間"><option value="28">近 4 週</option><option value="84" selected>近 12 週</option><option value="0">全部</option></select></div>
-    <p id="hmBest" class="best"></p>
-    <div class="scroll"><div class="hm" id="hm"></div></div>
-    <p class="hint" id="hmCell">點格子看細節。顏色越深越好。時薪要有上下線打卡的時段才算得出來。</p>
+  <div class="dash">
+    <div class="kpis a-k" id="kpis"></div>
+    <div class="card a-c"><h2 id="chartTitle">每日淨利</h2><div class="fig"><svg id="chart" role="img" aria-label="淨利長條圖"></svg></div></div>
+    <div class="card a-h">
+      <h2>什麼時候跑最划算</h2>
+      <div class="hmctl"><select id="hmMetric" aria-label="熱力圖指標"><option value="wage">時薪</option><option value="profit">總淨利</option><option value="avg">平均每單淨利</option><option value="count">單數</option></select><select id="hmRange" aria-label="熱力圖期間"><option value="28">近 4 週</option><option value="84" selected>近 12 週</option><option value="0">全部</option></select></div>
+      <p id="hmBest" class="best"></p>
+      <div class="scroll"><div class="hm" id="hm"></div></div>
+      <p class="hint" id="hmCell">點格子看細節。顏色越深越好。時薪要有上下線打卡的時段才算得出來。</p>
+    </div>
+    <div class="card a-t"><h2>近 12 週走勢</h2><p class="hint" style="margin-top:-6px">橘色長條＝每週淨利，黑線＝時薪</p><div class="fig sm"><svg id="trend" role="img" aria-label="近 12 週淨利與時薪"></svg></div></div>
+    <div class="card a-l"><h2>長短單比較</h2><div id="lenBox"></div></div>
+    <div class="card a-b"><h2>錢去了哪裡</h2><div id="breakdown"></div><p class="hint" id="kmLine"></p></div>
+    <div class="card a-g"><h2>回金斷層</h2><div id="gapBox"></div></div>
   </div>
 </section>
 
@@ -242,7 +263,7 @@ pre,.scroll{overflow-x:auto}
       <h2>計價</h2>
       <div class="row"><div><label for="sBase">基本費（元）</label><input id="sBase" type="number" min="0"></div><div><label for="sPerKm">每公里（元）</label><input id="sPerKm" type="number" min="0" step="0.1"></div></div>
       <div class="row"><div><label for="sWait">等待費（元／分鐘）</label><input id="sWait" type="number" min="0" step="0.5"></div><div></div></div>
-      <div class="row"><div><label for="sMin">最低車資（元）</label><input id="sMin" type="number" min="0"></div><div><label for="sRound">車資取整</label><select id="sRound"><option value="1">到 1 元</option><option value="5">到 5 元</option><option value="10">到 10 元</option></select></div></div>
+      <div class="row"><div><label for="sMin">最低車資（元）</label><input id="sMin" type="number" min="0"></div><div></div></div>
       <h2 style="margin-top:20px">回金給平台</h2>
       <label class="tog"><input type="checkbox" id="sRebOn"> 新的一單預設要回金</label>
       <label class="tog"><input type="checkbox" id="sTipReb"> 小費也要算進回金</label>
@@ -265,9 +286,9 @@ pre,.scroll{overflow-x:auto}
   <div class="grid" style="margin-top:24px">
     <div class="card">
       <h2>資料備份</h2>
-      <p class="hint" style="margin-top:0">紀錄只存在這支手機。換手機、清除瀏覽器資料或刪掉 APP 前，記得先下載備份，到新手機再匯入。</p>
+      <p class="hint" style="margin-top:0">紀錄只存在這支手機。想在電腦看分析，或換手機、清除瀏覽器資料前，按「傳到電腦／分享備份」用 LINE 傳給自己，再到另一台裝置匯入。匯入會以備份檔的資料為準（可按復原）。</p>
       <p class="hint" id="backupInfo"></p>
-      <div class="acts"><button class="pri" id="bkOut" type="button">下載備份檔</button><button id="bkInBtn" type="button">匯入備份檔</button><input type="file" id="bkIn" accept="application/json,.json" hidden></div>
+      <div class="acts"><button class="pri" type="button" data-share>傳到電腦／分享備份</button><button id="bkOut" type="button">下載備份檔</button><button id="bkInBtn" type="button">匯入備份檔</button><input type="file" id="bkIn" accept="application/json,text/plain,.json,.txt" hidden></div>
     </div>
     <div class="card">
       <h2>自動服務（選填）</h2>
@@ -285,7 +306,7 @@ pre,.scroll{overflow-x:auto}
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={base:85,perKm:25,min:0,round:5,rebOn:true,tiers:[[300,10],[600,15],[900,20]],waitRate:5,tipReb:false,home:4,fast:10,fastPct:30,kmKwh:6.5,wear:1.5,empty:2};
+const DEF={base:50,perKm:20,min:0,round:1,rebOn:true,tiers:[[300,10],[600,15],[900,20]],waitRate:5,tipReb:false,home:4.5,fast:10,fastPct:0,kmKwh:6.5,wear:3,empty:5};
 const kwhPrice=s=>s.home*(1-s.fastPct/100)+s.fast*s.fastPct/100;
 const elecPerKm=s=>s.kmKwh>0?kwhPrice(s)/s.kmKwh:0;
 let S={...DEF},trips=[],cloud=null,tripCol=null,profDoc=null;
@@ -294,7 +315,7 @@ const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('zh-TW');
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let shifts=LS.get('drv_sh',[]),shiftCol=null;
-S={...DEF,...LS.get('drv_s',{})};for(const k of['fuel','kmL','rebMode','rebVal'])delete S[k];
+S={...DEF,...LS.get('drv_s',{})};for(const k of['fuel','kmL','rebMode','rebVal'])delete S[k];S.round=1;
 const tierRate=f=>{let r=0;for(const[t,p]of[...S.tiers].sort((a,b)=>a[0]-b[0]))if(t>0&&f>t)r=p;return r};trips=LS.get('drv_t',[]);
 
 function calc(i){
@@ -328,11 +349,12 @@ function update(){
 document.querySelectorAll('#v-calc input,#v-calc select').forEach(e=>e.addEventListener('input',update));
 
 let toastT,lastDel=null;
-function toast(m,undo){$('toastMsg').textContent=m;$('toastUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500)}
+let undoFn=null;
+function toast(m,undo){undoFn=typeof undo==='function'?undo:null;$('toastMsg').textContent=m;$('toastUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500)}
 
 async function saveTrip(t){trips.push(t);LS.set('drv_t',trips);if(tripCol){try{await tripCol.doc(t.id).set(t)}catch(e){if(e&&e.code==='invalid_argument'){tripCol=null;profDoc=null;$('sync').textContent='本機儲存'}toast('雲端儲存失敗，已存在本機')}}renderAll()}
-async function delTrip(id){const t=trips.find(x=>x.id===id);if(!t)return;trips=trips.filter(x=>x.id!==id);LS.set('drv_t',trips);lastDel=t;renderAll();toast('已刪除一單',true);if(tripCol){try{await tripCol.doc(id).delete()}catch(e){}}}
-$('toastUndo').onclick=()=>{if(lastDel){saveTrip(lastDel);lastDel=null;$('toast').classList.remove('on')}};
+async function delTrip(id){const t=trips.find(x=>x.id===id);if(!t)return;trips=trips.filter(x=>x.id!==id);LS.set('drv_t',trips);lastDel=t;renderAll();toast('已刪除一單',()=>saveTrip(t));if(tripCol){try{await tripCol.doc(id).delete()}catch(e){}}}
+$('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('on');if(f)f()};
 
 $('save').onclick=()=>{
   const f=readForm(),c=calc(f);
@@ -481,6 +503,7 @@ function renderStats(){
   {const base=t=>S.tipReb?(t.total??t.fare):t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
    $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在斷層區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在斷層區。</p>`)+`<p class="hint">斷層區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有斷層'}。以現在設定的級距計算。</p>`}
   $('chartTitle').textContent=period==='day'?'每小時淨利':'每日淨利';
+  renderLen(list);
   R.vals=R.units.map(u=>sum(list.filter(t=>t.ts>=u.s&&t.ts<u.e)).profit);
   draw();
   const p=[['回金給平台',s.reb,'var(--ink)'],['電費',s.fuel,'#5e5e5e'],['折舊保養',s.wear,'#a8a8a8'],['過路／其他',s.toll,'#f2c2ad'],['淨利',s.profit,'var(--or)']];
@@ -522,6 +545,23 @@ function draw(){
   svg.innerHTML=g;
 }
 const ro=new ResizeObserver(draw);ro.observe(svg);
+// ---- 近 12 週走勢、長短單 ----
+const tsvg=$('trend');
+function weeks12(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const out=[];for(let i=11;i>=0;i--){const a=+d-i*7*864e5,b=a+7*864e5;const L=trips.filter(t=>t.ts>=a&&t.ts<b),p=L.reduce((v,t)=>v+t.profit,0);let h=hoursIn(a,b),est=false;if(!h&&L.length){h=estHours(L);est=true}const x=new Date(a);out.push({l:`${x.getMonth()+1}/${x.getDate()}`,p,w:h>0?p/h:null,c:L.length,est})}return out}
+let W12=[];
+function drawTrend(){const W=tsvg.clientWidth,H=tsvg.clientHeight;if(!W)return;const v=W12;const mx=Math.max(1,...v.map(x=>x.p)),mw=Math.max(1,...v.map(x=>x.w||0)),pl=W<520?8:52,pr=W<520?8:52,pb=24,pt=14,cw=W-pl-pr,ch=H-pt-pb,bw=cw/v.length,y=x=>pt+(1-Math.max(0,x)/mx)*ch,yw=x=>pt+(1-x/mw)*ch;
+  let g='';if(W>=520){g+=`<text x="${pl-6}" y="${pt+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(money(mx))}</text><text x="${W-pr+6}" y="${pt+4}" font-size="12" fill="var(--mute)">${esc(money(mw))}/時</text>`}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${pt+ch}" y2="${pt+ch}" stroke="var(--mute)"/>`;
+  v.forEach((x,i)=>{const X=pl+i*bw+bw*.18,w=bw*.64;if(x.p>0)g+=`<rect x="${X}" y="${y(x.p)}" width="${w}" height="${pt+ch-y(x.p)}" fill="var(--or)" stroke="var(--line)" stroke-width="1.2"><title>${esc(x.l)} 週：淨利 ${esc(money(x.p))}，${x.c} 單</title></rect>`;if(i%(W<520?3:1)===0)g+=`<text x="${X+w/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(x.l)}</text>`});
+  const pts=v.map((x,i)=>x.w==null?null:[pl+i*bw+bw/2,yw(x.w)]);let d='';pts.forEach(p=>{if(p)d+=(d?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)});if(d)g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`+pts.map((p,i)=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="2"><title>${esc(v[i].l)} 週：時薪 ${esc(money(v[i].w))}${v[i].est?'（估）':''}</title></circle>`:'').join('');
+  if(v.every(x=>!x.c))g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">還沒有紀錄</text>`;tsvg.innerHTML=g}
+const tro=new ResizeObserver(drawTrend);tro.observe(tsvg);
+function renderTrend(){W12=weeks12();drawTrend()}
+function renderLen(list){const B=[[0,5,'5 公里內'],[5,10,'5–10'],[10,20,'10–20'],[20,40,'20–40'],[40,1e9,'40 公里以上']];
+  const rows=B.map(([a,b,l])=>{const L=list.filter(t=>t.km>=a&&t.km<b),p=L.reduce((v,t)=>v+t.profit,0),km=L.reduce((v,t)=>v+t.km+(t.emptyKm||0),0),reb=L.reduce((v,t)=>v+t.reb,0),fare=L.reduce((v,t)=>v+(t.total??t.fare),0);return{l,c:L.length,avg:L.length?p/L.length:0,pk:km?p/km:0,rr:fare?reb/fare:0}});
+  const best=rows.filter(r=>r.c>=3).sort((a,b)=>b.pk-a.pk)[0];
+  $('lenBox').innerHTML=list.length?`<div class="scroll"><table class="lent"><thead><tr><th>載客里程</th><th class="r">單數</th><th class="r">平均每單淨利</th><th class="r">每公里淨利</th><th class="r">回金占比</th></tr></thead><tbody>${rows.map(r=>`<tr${best&&r===best?' style="background:var(--soft)"':''}><td>${r.l}</td><td class="r num">${r.c}</td><td class="r num">${r.c?money(r.avg):'—'}</td><td class="r num">${r.c?money(r.pk):'—'}</td><td class="r num">${r.c?Math.round(r.rr*100)+'%':'—'}</td></tr>`).join('')}</tbody></table></div><p class="hint">${best?`這段期間「${best.l}」的單每公里最賺（${money(best.pk)}）。`:''}每公里淨利已含空車接客的里程。</p>`:'<div class="empty">這段期間還沒有紀錄</div>'}
+
 document.querySelectorAll('.periods [data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;offset=0;renderStats()});
 $('prev').onclick=()=>{offset--;renderStats()};$('next').onclick=()=>{if(offset<0){offset++;renderStats()}};
 
@@ -538,7 +578,7 @@ $('q').addEventListener('input',renderLog);
 $('copyCsv').onclick=async()=>{const h='時間,上車,下車,載客公里,空車公里,等待分鐘,等待費,應收車資,小費,總收入,回金,電費,折舊,過路其他,成本,淨利,備註';const rows=[...trips].sort((a,b)=>a.ts-b.ts).map(t=>[new Date(t.ts).toLocaleString('zh-TW',{hour12:false}),t.from,t.to,t.km,t.emptyKm,t.wait||0,t.waitFee||0,t.fare,t.tip||0,t.total??t.fare,t.reb,t.fuel,t.wear,(t.toll||0)+(t.other||0),t.cost,t.profit,t.note].map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(','));dl('跑車紀錄-'+stamp()+'.csv','\ufeff'+[h,...rows].join('\n'),'text/csv');toast('已下載 CSV，可用 Excel 或 Google 試算表打開')};
 
 // ---- 設定 ----
-const SF={sBase:'base',sPerKm:'perKm',sMin:'min',sRound:'round',sHome:'home',sFast:'fast',sFastPct:'fastPct',sKmKwh:'kmKwh',sWait:'waitRate',sWear:'wear',sEmpty:'empty'};
+const SF={sBase:'base',sPerKm:'perKm',sMin:'min',sHome:'home',sFast:'fast',sFastPct:'fastPct',sKmKwh:'kmKwh',sWait:'waitRate',sWear:'wear',sEmpty:'empty'};
 function tierRowsHtml(){$('tierRows').innerHTML=S.tiers.map((t,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;margin-bottom:8px"><div><input aria-label="門檻 ${i+1}（元）" data-tt="${i}" type="number" min="0" value="${esc(t[0])}" placeholder="超過幾元"></div><div><input aria-label="比例 ${i+1}（%）" data-tp="${i}" type="number" min="0" step="0.1" value="${esc(t[1])}" placeholder="回金 %"></div><button type="button" class="del" data-tdel="${i}" aria-label="刪除這一級">刪除</button></div>`).join('');tierHint()}
 function readTiers(){return S.tiers.map((_,i)=>[n(document.querySelector(`[data-tt="${i}"]`).value),n(document.querySelector(`[data-tp="${i}"]`).value)])}
 function tierHint(){const t0=S.tiers;S.tiers=readTiers();const zs=gapZones();S.tiers=t0;const zt=zs.filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th).map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元`).join('、');const t=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);$('tierHint').textContent=t.length?`${t[0][0]} 元以下免回金；`+t.map((x,i)=>`${x[0]+1}${t[i+1]?'–'+t[i+1][0]:' 元以上'}${t[i+1]?' 元':''} 回 ${x[1]}%`).join('；')+`。例：車資 $650 → 回 ${(()=>{let r=0;for(const x of t)if(650>x[0])r=x[1];return r})()}%`:'未設定級距';if(zt)$('tierHint').textContent+=`。斷層區（實收反而比門檻價少）：${zt}`}
@@ -550,8 +590,8 @@ function sHint(){const t={home:n($('sHome').value),fast:n($('sFast').value),fast
 document.querySelectorAll('#v-settings input').forEach(e=>e.addEventListener('input',sHint));
 $('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=$('sTipReb').checked;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
 
-function renderAll(){renderStats();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
-function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='stats')requestAnimationFrame(draw)}
+function renderAll(){renderStats();renderTrend();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
+function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()})}
 addEventListener('hashchange',route);
 
 {const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
@@ -563,14 +603,26 @@ fillSettings();resetForm();renderAll();route();
 function stamp(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
 function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function backupInfo(){const t=LS.get('drv_bk',0);$('backupInfo').textContent=`目前 ${trips.length} 單、${shifts.length} 段打卡。`+(t?`上次備份：${new Date(t).toLocaleDateString('zh-TW')}。`:'還沒備份過。')}
-$('bkOut').onclick=()=>{const S2={...S};delete S2.apiToken;dl('跑車備份-'+stamp()+'.json',JSON.stringify({app:'paoche',v:1,exported:Date.now(),settings:S2,trips,shifts}),'application/json');LS.set('drv_bk',Date.now());backupInfo();toast('已下載備份檔，請存到雲端硬碟或傳給自己')};
+function backupText(){const S2={...S};delete S2.apiToken;return JSON.stringify({app:'paoche',v:1,exported:Date.now(),settings:S2,trips,shifts})}
+$('bkOut').onclick=()=>{dl('跑車備份-'+stamp()+'.txt',backupText(),'text/plain');LS.set('drv_bk',Date.now());backupInfo();toast('已下載備份檔，請存到雲端硬碟或傳給自己')};
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-import]')){$('bkIn').value='';$('bkIn').click();return}
+  if(!e.target.closest('[data-share]'))return;
+  const name='跑車備份-'+stamp()+'.txt',text=backupText();
+  try{const file=new File([text],name,{type:'text/plain'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'跑車，順起來 備份',text:'到電腦打開「跑車，順起來」→ 成效分析 →「匯入手機資料」'});LS.set('drv_bk',Date.now());backupInfo();toast('已分享。到電腦打開網頁，按「匯入手機資料」選這個檔案');return}}
+  catch(err){if(err&&err.name==='AbortError')return}
+  dl(name,text,'text/plain');LS.set('drv_bk',Date.now());backupInfo();toast('已下載備份檔，用 LINE 或 email 傳到電腦後再匯入');
+});
 $('bkInBtn').onclick=()=>{$('bkIn').value='';$('bkIn').click()};
+function impInfo(){const t=LS.get('drv_imp',0);if($('impInfo')&&t)$('impInfo').textContent=`目前顯示 ${new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})} 從手機傳來的資料（${trips.length} 單）。手機有新紀錄時，再傳一次匯入即可更新。`}
 $('bkIn').addEventListener('change',async()=>{const f=$('bkIn').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='paoche'||!Array.isArray(j.trips))throw 0;
-  const tid=new Set(trips.map(t=>t.id)),sid=new Set(shifts.map(x=>x.id));let a=0,b=0;
-  for(const t of j.trips)if(t&&t.id&&typeof t.ts==='number'&&!tid.has(t.id)){trips.push(t);a++}
-  for(const x of (j.shifts||[]))if(x&&x.id&&typeof x.start==='number'&&!sid.has(x.id)){shifts.push(x);b++}
-  if(j.settings&&typeof j.settings==='object'){const keep={api:S.api,apiToken:S.apiToken};S={...DEF,...j.settings,...keep};LS.set('drv_s',S);fillSettings();resetForm()}
-  LS.set('drv_t',trips);LS.set('drv_sh',shifts);renderAll();backupInfo();toast(`已匯入 ${a} 單、${b} 段打卡`)}catch(e){toast('這不是「跑車，順起來」的備份檔')}});
+  const prev={trips,shifts,S:{...S},imp:LS.get('drv_imp',0)};
+  trips=j.trips.filter(t=>t&&t.id&&typeof t.ts==='number');shifts=(j.shifts||[]).filter(x=>x&&x.id&&typeof x.start==='number');
+  if(j.settings&&typeof j.settings==='object'){S={...DEF,...j.settings,api:S.api,apiToken:S.apiToken};LS.set('drv_s',S);fillSettings();resetForm()}
+  LS.set('drv_t',trips);LS.set('drv_sh',shifts);LS.set('drv_imp',j.exported||Date.now());renderAll();backupInfo();impInfo();
+  toast(`已更新為手機資料：${trips.length} 單、${shifts.length} 段打卡`,()=>{trips=prev.trips;shifts=prev.shifts;S=prev.S;LS.set('drv_t',trips);LS.set('drv_sh',shifts);LS.set('drv_s',S);LS.set('drv_imp',prev.imp);fillSettings();resetForm();renderAll();impInfo()})}
+  catch(e){toast('這不是「跑車，順起來」的備份檔')}});
 
 // ---- 安裝到主畫面 / 離線 ----
 let deferredInstall=null;
@@ -583,7 +635,7 @@ $('installNo').onclick=()=>{LS.set('drv_noinst',true);$('installBox').hidden=tru
 addEventListener('appinstalled',()=>{$('installBox').hidden=true;toast('已加到主畫面')});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-$('aiBtn').hidden=!hasApi();backupInfo();
+$('aiBtn').hidden=!hasApi();backupInfo();impInfo();
 $('apiSave').onclick=()=>{const u=$('sApi').value.trim();if(u&&!/^https:\/\//.test(u)){$('apiMsg').textContent='服務網址要以 https:// 開頭。';return}S.api=u;S.apiToken=$('sApiTok').value.trim();LS.set('drv_s',S);$('aiBtn').hidden=!hasApi();$('apiMsg').textContent=u?'已儲存。輸入地點就會自動算里程。':'已清除，改回免費模式。';};
 $('apiTest').onclick=async()=>{const keep={api:S.api,apiToken:S.apiToken};S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('apiMsg').textContent='測試中…';
   try{const r=await api('/route',{from:'台北車站',to:'台北101'});$('apiMsg').textContent=n(r.km)>0?`連線成功：台北車站 → 台北101 約 ${n(r.km).toFixed(1)} 公里。記得按「儲存服務設定」。`:'連上了，但沒有算出里程。'}catch(e){$('apiMsg').textContent='測試失敗：'+apiErr(e)}finally{S.api=keep.api;S.apiToken=keep.apiToken}};
