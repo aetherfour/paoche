@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跑車，順起來</title>
+<meta name="theme-color" content="#e8602c">
+<meta name="description" content="跑車司機記帳工具：每趟利潤、回金、時薪與成效分析">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="跑車順起來">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 像活動現場的印刷膠帶，粗、直接、一眼就看到賺多少
+   IDEA: 洋流飄帶——橘紅膠帶橫過畫面，中間一條白帶壓粗黑大字，上下一格格黑底日期標籤
+   PICTURE: 表頭與淨利面板都是一條膠帶：白帶裡的超大黑色淨利數字，標籤列持續流動
+   COLOUR and TYPE: 橘紅 #e8602c、墨黑 #111、紙白；Noto Sans TC 900 大字、Anton 數字、Archivo Narrow 標籤；整頁印刷顆粒
+   LAYOUT: 膠帶表頭 + 黑色分頁條；桌機左輸入右膠帶面板，手機上下堆疊，面板在上 */
+:root{color-scheme:light dark;--or:#e8602c;--bg:light-dark(#fff,#0d0d0d);--card:light-dark(#fff,#161616);--ink:light-dark(#111,#f4f1ec);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#111,#f4f1ec);--soft:light-dark(#e6e2dc,#2c2c2c);--field:light-dark(#fff,#0d0d0d);--red2:light-dark(#d4481a,#ff7a45);--loss:light-dark(#6b6b6b,#9a9a9a);--blue:var(--ink);--sh:light-dark(#111,#e8602c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Anton","Noto Sans TC",sans-serif;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.01em}
+/* 膠帶 */
+.tape{background:var(--or);color:#111;overflow:hidden;position:relative}
+.tick{display:flex;gap:10px;padding:6px 0;white-space:nowrap;width:max-content}
+.tick span{flex:none;background:#111;color:#fff;font:700 13px/1 "Archivo Narrow",sans-serif;letter-spacing:.06em;padding:3px 6px}
+.tick.bot{transform:rotate(180deg)}
+
+.band{background:#fff;color:#111;border-block:3px solid #111;padding:6px max(4vw,16px)}
+header .band{display:flex;align-items:center;gap:14px}
+header h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1.02;font-weight:900;letter-spacing:.02em;white-space:nowrap}
+.sync{margin-left:auto;font-size:13px;font-weight:700;border:2px solid #111;padding:3px 10px;white-space:nowrap}
+nav{position:sticky;top:0;z-index:6;background:#111;display:flex;gap:0;overflow-x:auto;padding:0 max(4vw,16px)}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 18px;min-height:48px;display:flex;align-items:center;font-weight:700;border-bottom:4px solid transparent}
+nav a.on{border-bottom-color:var(--or);color:var(--or)}
+@media(max-width:600px){.sync{font-size:12px;padding:2px 6px}nav{justify-content:space-between;padding:0 6px}nav a{padding:12px 10px;font-size:15px}}
+main{max-width:1180px;margin:auto;padding:24px max(4vw,16px) 70px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.meterwrap{order:-1}}
+@media(min-width:861px){.meterwrap{position:sticky;top:72px}}
+.card{background:var(--card);border:2px solid var(--line);padding:20px}
+h2{font-size:20px;margin:0 0 12px;font-weight:900}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px;font-weight:500}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid light-dark(#9a9a9a,#555);border-radius:0;padding:9px 12px;min-height:46px}
+input::placeholder{color:var(--mute)}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+button,.btn{font:inherit;font-weight:700;min-height:46px;padding:10px 16px;border-radius:0;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active,.btn:active{transform:translate(1px,1px)}
+button:disabled{opacity:.4;box-shadow:none}
+.pri{background:var(--or);color:#111;border-color:#111}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}.hint:empty{display:none}
+.tog{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink);font-weight:700}
+.tog input{width:22px;height:22px;min-height:0;accent-color:var(--or)}
+.install{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--line);background:var(--soft);font-weight:700;font-size:15px}
+.install span{flex:1 1 220px}
+.chips{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;margin-top:6px}
+.chips button{justify-content:flex-start;text-align:left;font-weight:500;min-height:44px;white-space:normal}
+.chips button.tag{background:var(--or);color:#111;border-color:#111}
+#ocrPick{margin:8px 0 4px;padding:10px 12px;border:2px dashed var(--line)}
+.shiftbar{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:10px 14px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.shiftbar.on{background:#111;color:#fff;border-color:#111}.shiftbar.on #shiftTxt::before{content:"";display:inline-block;width:10px;height:10px;background:var(--or);margin-right:8px}
+.shiftbar button{margin-left:auto;min-height:40px}.shiftbar.on button{background:#fff;color:#111}
+.warn{margin:8px 0 0;padding:10px 12px;background:var(--or);color:#111;font-size:14px;font-weight:700;border:2px solid #111}
+.hmctl{display:flex;gap:8px;flex-wrap:wrap}.hmctl select{width:auto}
+.best{font-weight:700;margin:12px 0}
+.hm{display:grid;grid-template-columns:2.2em repeat(12,minmax(30px,1fr));gap:3px;min-width:420px;font-size:12px}
+.hm .h{color:var(--mute);text-align:center;font-weight:700}.hm .d{color:var(--mute);font-weight:700;display:flex;align-items:center}
+.hm button{min-height:34px;padding:0;border:1px solid var(--soft);background:var(--c,var(--field));font-family:"Anton",sans-serif;font-size:12px;color:var(--t,var(--ink));box-shadow:none}
+.hm button.sel{outline:3px solid var(--ink);outline-offset:-1px}
+.gaprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--soft)}
+[data-photo]{margin-bottom:6px}[data-photo] .pri{width:100%}
+
+.navrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.navrow .btn{flex:1 1 180px}
+.adj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.adj button{min-height:40px;padding:0;font-family:"Anton",sans-serif;font-size:16px}
+.src{margin-left:6px;font-size:12px;background:#111;color:#fff;padding:1px 6px;font-weight:700}.src:empty{display:none}
+@media(max-width:860px){#save{position:sticky;bottom:12px;z-index:4;box-shadow:0 6px 0 #111}}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
+.link{background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:500;font-size:15px}
+.link:active{transform:none;box-shadow:none}
+.more{margin-top:16px;border-top:1.5px solid var(--soft);padding-top:10px}
+.more summary{cursor:pointer;font-weight:700;font-size:15px;min-height:40px;display:flex;align-items:center;color:var(--mute)}
+.wide{width:100%;margin-top:18px;font-size:18px;min-height:52px}
+#rebBox a{color:var(--mute)}
+#rebBox{margin-top:4px}
+
+/* 淨利膠帶面板 */
+.meter{background:var(--or);color:#111;border:2px solid #111;overflow:hidden}
+.meter .band{padding:12px 18px 8px;border-top:0}
+.meter .lab{font-size:13px;font-weight:700}
+.big{font-size:clamp(60px,11vw,104px);line-height:.95;color:#111;padding:4px 0}
+.big.neg{color:#777}
+.mbody{padding:16px 18px 18px}
+.mrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mrows div{background:#fff;border:2px solid #111;padding:8px 12px}
+.mrows b{display:block;font-size:28px;color:#111!important}
+.split{display:flex;height:18px;overflow:hidden;margin-top:16px;background:#fff;border:2px solid #111}
+.split i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:700;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;background:var(--c);border:1.5px solid #111;vertical-align:-1px}
+.dist{margin-top:12px;font-size:14px;font-weight:500}
+/* 成效 */
+.periods{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.periods button.on{background:#111;color:var(--or);border-color:#111}
+.pnav{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ptitle{font-weight:900;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);border:2px solid var(--line);padding:12px 14px}
+.kpi small{color:var(--mute);font-size:13px;font-weight:700}.kpi b{display:block;font-size:30px}
+.kpi b small{font-family:"Noto Sans TC",sans-serif;font-size:12px}.kpi.hero b small{display:block;font-weight:700;margin-top:2px}
+.kpi.hero{background:var(--or);color:#111;border-color:#111}.kpi.hero small{color:#111}.kpi.hero b{font-size:40px;color:#111}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--line)}
+td.r,th.r{text-align:right}td.num{font-size:17px}
+.pos{color:var(--red2)}.negc{color:var(--loss)}.bl{color:var(--ink)}
+.day{font-weight:900;font-size:17px;margin:24px 0 8px;display:flex;justify-content:space-between;align-items:center;background:#111;color:#fff;padding:6px 12px}
+.day .num{color:var(--or)!important;font-size:20px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px;font-weight:500}
+.del{min-height:36px;padding:4px 10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border:2px solid var(--or);padding:12px 16px;display:none;gap:12px;align-items:center;z-index:30;max-width:92vw;font-weight:700}
+.toast.on{display:flex}.toast button{min-height:36px;background:var(--or);color:#111;border-color:#111;box-shadow:none}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--soft)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+
+</style>
+
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="tape">
+  <div class="tick top" data-tick="date" aria-hidden="true"></div>
+  <div class="band"><h1>跑車，順起來</h1><span class="sync" id="sync">存在手機</span></div>
+  <div class="tick bot" data-tick="date" aria-hidden="true"></div>
+</header>
+<nav><a href="#calc" data-v="calc">算一單</a><a href="#stats" data-v="stats">成效分析</a><a href="#log" data-v="log">接單紀錄</a><a href="#settings" data-v="settings">費率設定</a></nav>
+<main>
+<div class="install" id="installBox" hidden><span id="installTxt">把「跑車，順起來」加到主畫面，用起來像 APP，沒網路也能開。</span><button class="pri" id="installBtn" type="button">加到主畫面</button><button class="link" id="installNo" type="button">之後再說</button></div>
+<div class="shiftbar" id="shiftbar"><span id="shiftTxt">目前下線</span><button class="pri" id="shiftBtn" type="button">上線打卡</button></div>
+<section class="view" id="v-calc">
+  <div class="grid">
+    <div class="card">
+      <div class="photo" data-photo><button class="pri" type="button" data-pick>上傳接單截圖，自動填地點</button><p class="hint" data-pmsg>拍照或截圖都可以，會讀出上下車地點。</p></div>
+      <div id="ocrPick" hidden><p class="best" id="ocrAsk">點選上車地點</p><div class="chips" id="ocrChips"></div><div class="acts"><button class="link" id="ocrSkip" type="button">這張找不到，改手動輸入</button></div></div>
+      <label for="from">上車地點</label><input id="from" placeholder="例：台北車站">
+      <label for="to">下車地點</label><input id="to" placeholder="例：桃園機場第二航廈">
+      <div class="navrow"><a class="btn" id="mapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener">開 Google 導航</a><button id="aiBtn" class="btn" type="button" hidden>AI 重新估算</button></div>
+      <p class="hint" id="aiMsg"></p>
+      <div class="row">
+        <div><label for="km">載客里程（公里）<span class="src" id="kmSrc"></span></label><input id="km" type="number" inputmode="decimal" min="0" step="0.1" value="0">
+          <div class="adj"><button type="button" data-adj="-1">−1</button><button type="button" data-adj="-0.1">−0.1</button><button type="button" data-adj="0.1">+0.1</button><button type="button" data-adj="1">+1</button></div></div>
+        <div><label for="wait">等待時間（分鐘）</label><input id="wait" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+      </div>
+      <label for="paid">客人實付（含小費，沒給可留空）</label><input id="paid" type="number" inputmode="numeric" min="0">
+      <p class="hint" id="tipHint"></p>
+      <label class="tog"><input type="checkbox" id="rebOn"> 這單要回金給平台</label>
+      <p class="hint" id="rebBox"><span id="tierTxt"></span>　<a href="#settings">改級距</a></p>
+      <p class="warn" id="gapWarn" hidden></p>
+      <details class="more">
+        <summary>更多欄位（空車里程、過路費、加價、時間、備註）</summary>
+        <div class="row">
+          <div><label for="emptyKm">空車接客里程（公里）</label><input id="emptyKm" type="number" inputmode="decimal" min="0" step="0.1"></div>
+          <div><label for="extra">加價（行李、夜間等）</label><input id="extra" type="number" inputmode="numeric" value="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="toll">過路／停車費</label><input id="toll" type="number" inputmode="numeric" min="0" value="0"></div>
+          <div><label for="other">其他成本</label><input id="other" type="number" inputmode="numeric" min="0" value="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="fare">應收車資（手動改）</label><input id="fare" type="number" inputmode="numeric" placeholder="自動計算"></div>
+          <div><label for="when">接單時間</label><input id="when" type="datetime-local"></div>
+        </div>
+        <label for="note">備註</label><input id="note" placeholder="例：平台名稱、乘客叮嚀">
+      </details>
+      <button class="pri wide" id="save" type="button">記錄這一單</button>
+      <div style="text-align:center;margin-top:6px"><button class="link" id="reset" type="button">清空重填</button></div>
+    </div>
+    <div class="meterwrap">
+      <div class="meter" aria-live="polite">
+        <div class="band"><div class="lab">這單淨利</div><div class="big num" id="mProfit">$0</div></div>
+        <div class="mbody">
+        <div class="mrows">
+          <div><span class="lab">總收入</span><b class="num" id="mFare">$0</b></div>
+          <div><span class="lab">回給平台</span><b class="num" id="mReb">$0</b></div>
+          <div><span class="lab">司機實收</span><b class="num" id="mNet">$0</b></div>
+          <div><span class="lab">行車成本</span><b class="num" id="mCost">$0</b></div>
+        </div>
+        <div class="dist" id="mDetail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-stats">
+  <div class="periods">
+    <button data-p="day" type="button">日</button><button data-p="week" type="button">週</button><button data-p="month" type="button">月</button>
+    <div class="pnav"><button id="prev" type="button" aria-label="上一期">‹</button><span class="ptitle" id="ptitle"></span><button id="next" type="button" aria-label="下一期">›</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-top:16px"><h2 id="chartTitle">每日淨利</h2><div class="fig"><svg id="chart" role="img" aria-label="淨利長條圖"></svg></div></div>
+  <div class="card" style="margin-top:16px"><h2>錢去了哪裡</h2><div id="breakdown"></div><p class="hint" id="kmLine"></p></div>
+  <div class="card" style="margin-top:16px"><h2>回金斷層</h2><div id="gapBox"></div></div>
+  <div class="card" style="margin-top:16px">
+    <h2>什麼時候跑最划算</h2>
+    <div class="hmctl"><select id="hmMetric" aria-label="熱力圖指標"><option value="wage">時薪</option><option value="profit">總淨利</option><option value="avg">平均每單淨利</option><option value="count">單數</option></select><select id="hmRange" aria-label="熱力圖期間"><option value="28">近 4 週</option><option value="84" selected>近 12 週</option><option value="0">全部</option></select></div>
+    <p id="hmBest" class="best"></p>
+    <div class="scroll"><div class="hm" id="hm"></div></div>
+    <p class="hint" id="hmCell">點格子看細節。顏色越深越好。時薪要有上下線打卡的時段才算得出來。</p>
+  </div>
+</section>
+
+<section class="view" id="v-log">
+  <div class="acts" style="margin:0 0 6px"><input id="q" placeholder="搜尋地點或備註" style="flex:1 1 220px;width:auto"><button id="copyCsv" type="button">下載 CSV</button></div>
+  <div class="photo card" data-photo style="margin:10px 0 4px"><h2>用照片新增一單</h2><button class="pri" type="button" data-pick>上傳接單截圖</button><p class="hint" data-pmsg>上傳叫車平台的接單畫面或照片，會讀出上下車地點，帶到「算一單」讓你確認後記錄。</p></div>
+  <input type="file" id="photoIn" accept="image/*" hidden>
+  <div id="logList"></div>
+  <div class="card" style="margin-top:24px"><h2>上下線打卡</h2>
+    <div id="shiftList"></div>
+    <details class="more"><summary>忘記打卡？手動補一段</summary>
+      <div class="row"><div><label for="shA">上線時間</label><input id="shA" type="datetime-local"></div><div><label for="shB">下線時間</label><input id="shB" type="datetime-local"></div></div>
+      <div class="acts"><button id="shAdd" type="button">補上這段</button></div>
+    </details>
+  </div>
+</section>
+
+<section class="view" id="v-settings">
+  <div class="grid">
+    <div class="card">
+      <h2>計價</h2>
+      <div class="row"><div><label for="sBase">基本費（元）</label><input id="sBase" type="number" min="0"></div><div><label for="sPerKm">每公里（元）</label><input id="sPerKm" type="number" min="0" step="0.1"></div></div>
+      <div class="row"><div><label for="sWait">等待費（元／分鐘）</label><input id="sWait" type="number" min="0" step="0.5"></div><div></div></div>
+      <div class="row"><div><label for="sMin">最低車資（元）</label><input id="sMin" type="number" min="0"></div><div><label for="sRound">車資取整</label><select id="sRound"><option value="1">到 1 元</option><option value="5">到 5 元</option><option value="10">到 10 元</option></select></div></div>
+      <h2 style="margin-top:20px">回金給平台</h2>
+      <label class="tog"><input type="checkbox" id="sRebOn"> 新的一單預設要回金</label>
+      <label class="tog"><input type="checkbox" id="sTipReb"> 小費也要算進回金</label>
+      <label>回金級距：車資「超過」門檻，整單套用該比例</label>
+      <div class="row" style="font-size:13px;color:var(--mute)"><div>超過（元）</div><div>回金（%）</div></div>
+      <div id="tierRows"></div>
+      <div class="acts"><button id="tierAdd" type="button">＋ 新增一級</button></div>
+      <p class="hint" id="tierHint"></p>
+    </div>
+    <div class="card">
+      <h2>電車行車成本</h2>
+      <div class="row"><div><label for="sHome">家充電價（元／度）</label><input id="sHome" type="number" min="0" step="0.1"></div><div><label for="sFast">外面快充（元／度）</label><input id="sFast" type="number" min="0" step="0.1"></div></div>
+      <div class="row"><div><label for="sFastPct">快充占比（%）</label><input id="sFastPct" type="number" min="0" max="100" step="1"></div><div><label for="sKmKwh">每度電可跑（公里）</label><input id="sKmKwh" type="number" min="0.1" step="0.1"></div></div>
+      <div class="row"><div><label for="sWear">折舊保養（元／公里）</label><input id="sWear" type="number" min="0" step="0.1"></div><div><label for="sEmpty">預設空車接客（公里）</label><input id="sEmpty" type="number" min="0" step="0.1"></div></div>
+      <p class="hint" id="sCalc"></p>
+      <p class="hint">每度電可跑幾公里，看車上儀表的平均電耗：例如顯示 15 kWh/100km，就是 100÷15 ≈ 6.7 公里。折舊保養可抓輪胎（電車吃胎較快）、保養、保險、車貸與電池攤提，除以一年預計跑的公里數。</p>
+      <div class="acts"><button class="pri" id="sSave" type="button">儲存設定</button></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:24px">
+    <div class="card">
+      <h2>資料備份</h2>
+      <p class="hint" style="margin-top:0">紀錄只存在這支手機。換手機、清除瀏覽器資料或刪掉 APP 前，記得先下載備份，到新手機再匯入。</p>
+      <p class="hint" id="backupInfo"></p>
+      <div class="acts"><button class="pri" id="bkOut" type="button">下載備份檔</button><button id="bkInBtn" type="button">匯入備份檔</button><input type="file" id="bkIn" accept="application/json,.json" hidden></div>
+    </div>
+    <div class="card">
+      <h2>自動服務（選填）</h2>
+      <p class="hint" style="margin-top:0">填上服務網址後，輸入地點會用 Google 地圖自動算出實際里程，上傳截圖會用 AI 讀取。沒填也能用：里程手動填或用 ± 微調，截圖在手機上辨識。</p>
+      <label for="sApi">服務網址</label><input id="sApi" type="url" inputmode="url" placeholder="https://xxxx.workers.dev" autocomplete="off">
+      <label for="sApiTok">通行碼</label><input id="sApiTok" type="text" autocomplete="off" placeholder="由管理者提供">
+      <div class="acts"><button class="pri" id="apiSave" type="button">儲存服務設定</button><button id="apiTest" type="button">測試連線</button></div>
+      <p class="hint" id="apiMsg"></p>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>復原</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={base:85,perKm:25,min:0,round:5,rebOn:true,tiers:[[300,10],[600,15],[900,20]],waitRate:5,tipReb:false,home:4,fast:10,fastPct:30,kmKwh:6.5,wear:1.5,empty:2};
+const kwhPrice=s=>s.home*(1-s.fastPct/100)+s.fast*s.fastPct/100;
+const elecPerKm=s=>s.kmKwh>0?kwhPrice(s)/s.kmKwh:0;
+let S={...DEF},trips=[],cloud=null,tripCol=null,profDoc=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('zh-TW');
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let shifts=LS.get('drv_sh',[]),shiftCol=null;
+S={...DEF,...LS.get('drv_s',{})};for(const k of['fuel','kmL','rebMode','rebVal'])delete S[k];
+const tierRate=f=>{let r=0;for(const[t,p]of[...S.tiers].sort((a,b)=>a[0]-b[0]))if(t>0&&f>t)r=p;return r};trips=LS.get('drv_t',[]);
+
+function calc(i){
+  const waitFee=i.wait*S.waitRate,raw=S.base+S.perKm*i.km+waitFee,r=Number(S.round)||1;
+  let auto=Math.max(S.min,Math.round(raw/r)*r);
+  const fare=(i.fareOv!==''&&i.fareOv!=null?n(i.fareOv):auto)+i.extra;
+  const paid=i.paid>0?i.paid:fare,tip=paid-fare;
+  const base=S.tipReb?paid:fare;
+  const rate=tierRate(base),reb=i.rebOn?base*rate/100:0;
+  const tk=i.km+i.emptyKm,fuel=tk*elecPerKm(S),wear=tk*S.wear;
+  const cost=fuel+wear+i.toll+i.other;
+  return{auto,waitFee,fare,paid,tip,base,rate,reb,fuel,wear,cost,net:paid-reb,profit:paid-reb-cost,tk};
+}
+function readForm(){return{from:$('from').value.trim(),to:$('to').value.trim(),km:n($('km').value),emptyKm:$('emptyKm').value===''?S.empty:n($('emptyKm').value),wait:n($('wait').value),paid:n($('paid').value),toll:n($('toll').value),extra:n($('extra').value),other:n($('other').value),rebOn:$('rebOn').checked,fareOv:$('fare').value,note:$('note').value.trim()}}
+function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function resetForm(){for(const id of['from','to','note','fare','emptyKm','paid'])$(id).value='';for(const id of['km','toll','extra','other','wait'])$(id).value=0;$('emptyKm').placeholder=S.empty;$('rebOn').checked=S.rebOn;$('when').value=nowLocal();$('aiMsg').textContent='';setSrc('none','');update()}
+function update(){
+  const f=readForm(),c=calc(f);
+  $('rebBox').hidden=!f.rebOn;
+  {const g=f.rebOn?gapOf(c.base):null;$('gapWarn').hidden=!g;if(g)$('gapWarn').textContent=`回金斷層：車資 ${money(c.base)} 回 ${g.r}% 後實收 ${money(c.base*(1-g.r/100))}，比車資 ${money(g.th)} 時（實收 ${money(g.keep)}）還少 ${money(g.loss)}。車資要到 ${money(Math.ceil(g.end))} 以上才划算。`}
+  $('tierTxt').textContent=c.rate?`${money(c.base)} → 回 ${c.rate}%，${money(c.reb)}`:`${money(c.base)} → 未達級距，免回金`;
+  $('fare').placeholder='自動：'+money(c.auto);
+  $('tipHint').textContent=`應收 ${money(c.fare)}`+(c.waitFee?`（含等待費 ${money(c.waitFee)}）`:'')+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金以 ${S.tipReb?'含小費總額':'應收車資（不含小費）'}計算。`;
+  $('mProfit').textContent=money(c.profit);$('mProfit').classList.toggle('neg',c.profit<0);
+  $('mFare').textContent=money(c.paid);$('mReb').textContent=money(c.reb);$('mNet').textContent=money(c.net);$('mCost').textContent=money(c.cost);
+  const parts=[[c.reb,'#111'],[c.fuel,'#5e5e5e'],[c.wear,'#a8a8a8'],[f.toll+f.other,'#f2c2ad'],[Math.max(0,c.profit),'#fff']],tot=parts.reduce((a,p)=>a+p[0],0)||1;
+  if($('mSplit'))$('mSplit').innerHTML=parts.map(p=>`<i style="width:${(p[0]/tot*100).toFixed(2)}%;background:${p[1]}"></i>`).join('');
+  $('mDetail').textContent=`總里程 ${c.tk.toFixed(1)} 公里｜耗電約 ${S.kmKwh>0?(c.tk/S.kmKwh).toFixed(1):0} 度｜電費 ${money(c.fuel)}｜折舊 ${money(c.wear)}｜每公里淨利 ${c.tk>0?money(c.profit/c.tk):'$0'}`;
+  const o=f.from,d=f.to;$('mapBtn').href=d?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}${o?`&waypoints=${encodeURIComponent(o)}`:''}&travelmode=driving&dir_action=navigate`:'https://www.google.com/maps';$('mapBtn').textContent=o&&d?'開 Google 導航（經上車點）':'開 Google 導航';
+}
+document.querySelectorAll('#v-calc input,#v-calc select').forEach(e=>e.addEventListener('input',update));
+
+let toastT,lastDel=null;
+function toast(m,undo){$('toastMsg').textContent=m;$('toastUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500)}
+
+async function saveTrip(t){trips.push(t);LS.set('drv_t',trips);if(tripCol){try{await tripCol.doc(t.id).set(t)}catch(e){if(e&&e.code==='invalid_argument'){tripCol=null;profDoc=null;$('sync').textContent='本機儲存'}toast('雲端儲存失敗，已存在本機')}}renderAll()}
+async function delTrip(id){const t=trips.find(x=>x.id===id);if(!t)return;trips=trips.filter(x=>x.id!==id);LS.set('drv_t',trips);lastDel=t;renderAll();toast('已刪除一單',true);if(tripCol){try{await tripCol.doc(id).delete()}catch(e){}}}
+$('toastUndo').onclick=()=>{if(lastDel){saveTrip(lastDel);lastDel=null;$('toast').classList.remove('on')}};
+
+$('save').onclick=()=>{
+  const f=readForm(),c=calc(f);
+  if(f.km<=0&&!f.fareOv&&!(f.paid>0)){toast('請先填載客里程或車資');return}
+  const ts=$('when').value?new Date($('when').value).getTime():Date.now();
+  saveTrip({id:'t'+ts.toString(36)+Math.random().toString(36).slice(2,6),ts,from:f.from,to:f.to,km:f.km,emptyKm:f.emptyKm,toll:f.toll,extra:f.extra,other:f.other,wait:f.wait,waitFee:Math.round(c.waitFee),tip:Math.round(c.tip),total:Math.round(c.paid),rebOn:f.rebOn,fare:Math.round(c.fare),reb:Math.round(c.reb),fuel:Math.round(c.fuel),wear:Math.round(c.wear),cost:Math.round(c.cost),profit:Math.round(c.profit),note:f.note});
+  toast('已記錄：淨利 '+money(c.profit));resetForm();
+};
+$('reset').onclick=resetForm;
+
+// ---- 自動服務（選填）----
+async function api(path,body){const u=String(S.api||'').trim().replace(/\/+$/,'');if(!/^https:\/\//.test(u))throw{code:'no_api'};
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+  try{const r=await fetch(u+path,{method:'POST',headers:{'content-type':'application/json','x-app-token':S.apiToken||''},body:JSON.stringify(body),signal:ctl.signal});const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:j.error||('http_'+r.status)};return j}
+  catch(e){if(e&&e.name==='AbortError')throw{code:'timeout'};if(e&&e.code)throw e;throw{code:'network'}}finally{clearTimeout(t)}}
+const apiErr=e=>({no_api:'尚未設定自動服務。',unauthorized:'通行碼不正確。',timeout:'服務回應太慢，請再試一次。',network:'連不上服務，請檢查網路。',not_found:'找不到這段路線，請確認地點。'}[e&&e.code]||'服務暫時無法使用。');
+const hasApi=()=>/^https:\/\//.test(String(S.api||'').trim());
+
+// ---- 自動算里程 ----
+let kmSrc='none',estT=null,estSeq=0;const kmCache=LS.get('drv_kmc',{});
+function setSrc(src,t){kmSrc=src;$('kmSrc').textContent=t||''}
+function applyKm(r,tag){$('km').value=n(r.km).toFixed(1);setSrc('auto','Google');$('aiMsg').textContent=`路線約 ${n(r.km).toFixed(1)} 公里、${Math.round(n(r.minutes))} 分鐘${tag||''}。跑完不同可直接改或按 ± 微調。`;update()}
+async function estimateKm(force){
+  const o=$('from').value.trim(),d=$('to').value.trim();if(!hasApi()||!o||!d)return;
+  const key=o+'→'+d;if(!force&&kmCache[key]){applyKm(kmCache[key],'（之前算過）');return}
+  const seq=++estSeq;$('aiMsg').textContent='計算里程中…';$('aiBtn').disabled=true;
+  try{
+    const r=await api('/route',{from:o,to:d});
+    if(seq!==estSeq||$('from').value.trim()!==o||$('to').value.trim()!==d)return;
+    if(n(r.km)>0){const v={km:n(r.km),minutes:n(r.minutes)};kmCache[key]=v;const ks=Object.keys(kmCache);if(ks.length>500)delete kmCache[ks[0]];LS.set('drv_kmc',kmCache);if(kmSrc!=='manual'||force)applyKm(v)}
+    else $('aiMsg').textContent='算不出這段路線，請開 Google 導航看里程後手動填。';
+  }catch(e){if(seq===estSeq)$('aiMsg').textContent=apiErr(e)+'可開 Google 導航看里程後手動填。'}
+  finally{if(seq===estSeq)$('aiBtn').disabled=false}
+}
+function autoKm(){clearTimeout(estT);if(kmSrc==='manual'&&n($('km').value)>0)return;estT=setTimeout(()=>estimateKm(false),350)}
+$('from').addEventListener('change',autoKm);$('to').addEventListener('change',autoKm);
+$('aiBtn').textContent='重新計算里程';$('aiBtn').onclick=()=>estimateKm(true);
+$('km').addEventListener('input',()=>setSrc('manual','手動'));
+document.querySelector('.adj').addEventListener('click',e=>{const b=e.target.closest('[data-adj]');if(!b)return;const v=Math.max(0,Math.round((n($('km').value)+n(b.dataset.adj))*10)/10);$('km').value=v.toFixed(1);setSrc('manual','已微調');update()});
+
+// ---- 照片轉文字 ----
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('photoIn').value='';$('photoIn').click()}});
+function shrink(file,max){return new Promise((ok,bad)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):bad(new Error('img')),'image/jpeg',.85)};im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('img'))};im.src=u})}
+const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
+const say=t=>document.querySelectorAll('[data-pmsg]').forEach(m=>m.textContent=t);
+function fillFromOcr(r){
+  if(r.from)$('from').value=String(r.from).slice(0,120);
+  if(r.to)$('to').value=String(r.to).slice(0,120);
+  if(n(r.km)>0){$('km').value=n(r.km).toFixed(1);setSrc('screen','截圖')}else setSrc('none','');
+  if(r.time){const d=new Date(String(r.time).replace(' ','T'));if(!isNaN(d)){d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('when').value=d.toISOString().slice(0,16)}}
+  if(r.note&&!$('note').value)$('note').value=String(r.note).slice(0,60);
+  update();if(location.hash!=='#calc')location.hash='#calc';
+  if(n(r.km)<=0)estimateKm(false);
+}
+function loadScript(src){return new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=bad;document.head.appendChild(sc)})}
+async function localOcr(blob){
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  say('第一次使用要下載中文辨識資料，請稍候…');
+  const w=await Tesseract.createWorker(['chi_tra','eng'],1,{logger:m=>{if(m.status==='recognizing text')say(`辨識中 ${Math.round(m.progress*100)}%`)}});
+  try{const{data}=await w.recognize(blob);return data.text||''}finally{w.terminate()}
+}
+const clean=t=>t.replace(/(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff\d])|(?<=\d)\s+(?=[\u3400-\u9fff])/g,'').replace(/[|｜_~`]+/g,' ').trim();
+let pickStep='from',pickData={};
+function showPicker(text){
+  const lines=[...new Set(text.split(/\n+/).map(clean).filter(x=>x.length>=3&&/[\u3400-\u9fff]/.test(x)))].slice(0,40);
+  let km=0;for(const l of text.split(/\n+/)){const m=l.replace(/[ \t]/g,'').match(/(\d+(?:\.\d+)?)(?:公里|km)/i);if(m){km=m[1];break}}
+  const lab=(re)=>{for(const l of lines){if(re.test(l)){const v=l.replace(re,'').replace(/^[：:\s]+/,'').trim();if(v.length>=2)return v}}return ''};
+  pickData={from:lab(/^.*?(上車地點|上車點|上車地|上車|起點|出發地|出發|乘車地點)/),to:lab(/^.*?(下車地點|下車點|下車地|下車|終點|目的地|抵達)/),km:km?n(km):0};
+  if(pickData.from&&pickData.to){fillFromOcr(pickData);say(`已讀出：${pickData.from} → ${pickData.to}。請核對後再記錄。`);return}
+  const addrLike=/(路|街|段|巷|弄|號|站|機場|大道|區|市|醫院|大學|公園|夜市|百貨|捷運|高鐵|飯店|酒店)/;
+  lines.sort((a,b)=>addrLike.test(b)-addrLike.test(a));
+  pickStep=pickData.from?'to':'from';
+  $('ocrChips').innerHTML=lines.map((l,i)=>`<button type="button" data-ol="${i}" class="${addrLike.test(l)?'tag':''}">${esc(l)}</button>`).join('');
+  $('ocrChips').dataset.lines=JSON.stringify(lines);
+  $('ocrAsk').textContent=pickStep==='from'?'點選上車地點':'點選下車地點';
+  $('ocrPick').hidden=false;if(location.hash!=='#calc')location.hash='#calc';
+  say('手機辨識完成。請從下方點選上車、下車地點（橘色是比較像地址的）。');
+  setTimeout(()=>$('ocrPick').scrollIntoView({block:'center'}),50);
+}
+$('ocrChips').addEventListener('click',e=>{const b=e.target.closest('[data-ol]');if(!b)return;const l=JSON.parse($('ocrChips').dataset.lines)[+b.dataset.ol];
+  if(pickStep==='from'){pickData.from=l;pickStep='to';$('ocrAsk').textContent='點選下車地點';b.disabled=true}
+  else{pickData.to=l;$('ocrPick').hidden=true;fillFromOcr(pickData);say(`已填入：${pickData.from} → ${pickData.to}。請核對後再記錄。`)}});
+$('ocrSkip').onclick=()=>{$('ocrPick').hidden=true;say('');$('from').focus()};
+$('photoIn').addEventListener('change',async()=>{
+  const f=$('photoIn').files[0];if(!f)return;
+  const btns=document.querySelectorAll('[data-pick]');btns.forEach(b=>b.disabled=true);$('ocrPick').hidden=true;say('讀取照片中…');
+  try{
+    if(hasApi()){
+      const r=await api('/ocr',{image:await b64(await shrink(f,1600))});
+      if(!r||(!r.from&&!r.to)){say('讀不到上下車地點，請換一張清楚一點的截圖，或直接手動輸入。');return}
+      fillFromOcr(r);
+      const extra=[n(r.km)>0?`里程 ${n(r.km).toFixed(1)} 公里`:'',n(r.amount)>0?`畫面金額 ${money(n(r.amount))}（未自動填入，請確認是車資還是實收）`:''].filter(Boolean).join('，');
+      say(`已讀出：${r.from||'—'} → ${r.to||'—'}${extra?'；'+extra:''}。請核對後再記錄。`);
+    }else{
+      const text=await localOcr(await shrink(f,2000));
+      if(!text.trim()){say('這張照片讀不到文字，請換一張清楚一點的截圖，或直接手動輸入。');return}
+      showPicker(text);
+    }
+  }catch(e){say(hasApi()?apiErr(e)+'請再試一次或手動輸入。':'辨識失敗（第一次使用需要網路下載辨識資料），請再試一次或手動輸入。')}
+  finally{btns.forEach(b=>b.disabled=false)}
+});
+
+// ---- 上下線打卡 ----
+const active=()=>shifts.find(x=>!x.end);
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return `${Math.floor(m/60)} 小時 ${m%60} 分`};
+async function putShift(x){const i=shifts.findIndex(y=>y.id===x.id);if(i>=0)shifts[i]=x;else shifts.push(x);LS.set('drv_sh',shifts);if(shiftCol){try{await shiftCol.doc(x.id).set(x)}catch(e){}}renderShift();renderAll()}
+async function dropShift(id){shifts=shifts.filter(x=>x.id!==id);LS.set('drv_sh',shifts);if(shiftCol){try{await shiftCol.doc(id).delete()}catch(e){}}renderShift();renderAll()}
+function renderShift(){const a=active();$('shiftbar').classList.toggle('on',!!a);$('shiftBtn').textContent=a?'下線打卡':'上線打卡';
+  if(a){const today=trips.filter(t=>t.ts>=a.start),p=today.reduce((v,t)=>v+t.profit,0),h=(Date.now()-a.start)/36e5;$('shiftTxt').textContent=`上線中 ${dur(Date.now()-a.start)}｜${today.length} 單 淨利 ${money(p)}｜時薪 ${h>.05?money(p/h):'—'}`}
+  else $('shiftTxt').textContent='目前下線'}
+$('shiftBtn').onclick=()=>{const a=active();if(a){putShift({...a,end:Date.now()});toast('已下線，這段上線 '+dur(Date.now()-a.start))}else{const t=Date.now();putShift({id:'s'+t.toString(36),start:t,end:null});toast('已上線，開始計時')}};
+setInterval(()=>{if(active())renderShift()},30000);
+$('shAdd').onclick=()=>{const a=new Date($('shA').value).getTime(),b=new Date($('shB').value).getTime();if(!(a<b)){toast('下線時間要晚於上線時間');return}putShift({id:'s'+a.toString(36)+'m',start:a,end:b});$('shA').value=$('shB').value='';toast('已補上 '+dur(b-a))};
+$('shiftList').addEventListener('click',e=>{const b=e.target.closest('[data-sdel]');if(b)dropShift(b.dataset.sdel)});
+function renderShiftList(){const L=[...shifts].sort((a,b)=>b.start-a.start).slice(0,30);const f=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  $('shiftList').innerHTML=L.length?`<table><thead><tr><th>上線</th><th>下線</th><th class="r">時數</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td class="num">${f(x.start)}</td><td class="num">${x.end?f(x.end):'上線中'}</td><td class="r">${dur((x.end||Date.now())-x.start)}</td><td class="r"><button class="del" data-sdel="${esc(x.id)}" type="button">刪除</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">還沒有打卡紀錄。開始跑之前按上方「上線打卡」，收工按「下線打卡」，就能算出時薪。</div>'}
+function hoursIn(a,b){let h=0;for(const x of shifts){const e=x.end||Date.now();h+=Math.max(0,Math.min(e,b)-Math.max(x.start,a))}return h/36e5}
+function estHours(list){const days={};for(const t of list){const k=new Date(t.ts).toDateString();(days[k]=days[k]||[]).push(t.ts)}let h=0;for(const v of Object.values(days))h+=(Math.max(...v)-Math.min(...v))/36e5+0.5;return h}
+
+// ---- 回金斷層 ----
+function gapZones(){const t=[...S.tiers].filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);let prev=0;return t.map(([th,r])=>{const keep=th*(1-prev/100),z={th,r,prev,keep,end:r<100?keep/(1-r/100):Infinity};prev=r;return z})}
+function gapOf(base){for(const z of gapZones())if(base>z.th&&base<z.end)return{...z,loss:z.keep-base*(1-z.r/100)};return null}
+// ---- 成效 ----
+let period='week',offset=0;
+function range(){
+  const d=new Date();d.setHours(0,0,0,0);let a,b,units=[],lab;
+  if(period==='day'){d.setDate(d.getDate()+offset);a=+d;b=a+864e5;for(let h=0;h<24;h++)units.push({s:a+h*36e5,e:a+(h+1)*36e5,l:h+''});lab=`${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`}
+  else if(period==='week'){const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+offset*7);a=+d;for(let i=0;i<7;i++){const x=new Date(a);x.setDate(x.getDate()+i);const y=new Date(x);y.setDate(y.getDate()+1);units.push({s:+x,e:+y,l:'一二三四五六日'[i]})}b=units[6].e;const z=new Date(b-1);lab=`${d.getMonth()+1}/${d.getDate()} – ${z.getMonth()+1}/${z.getDate()}`}
+  else{d.setDate(1);d.setMonth(d.getMonth()+offset);a=+d;const e=new Date(d);e.setMonth(e.getMonth()+1);b=+e;const nd=Math.round((b-a)/864e5);for(let i=0;i<nd;i++){const x=new Date(a);x.setDate(i+1);const y=new Date(x);y.setDate(y.getDate()+1);units.push({s:+x,e:+y,l:String(i+1)})}lab=`${d.getFullYear()} 年 ${d.getMonth()+1} 月`}
+  return{a,b,units,lab};
+}
+function sum(list){const s={c:list.length,tip:0,fare:0,reb:0,fuel:0,wear:0,toll:0,cost:0,profit:0,km:0};for(const t of list){s.fare+=(t.total??t.fare);s.tip+=Math.max(0,t.tip||0);s.reb+=t.reb;s.fuel+=t.fuel;s.wear+=t.wear;s.toll+=(t.toll||0)+(t.other||0);s.cost+=t.cost;s.profit+=t.profit;s.km+=t.km+(t.emptyKm||0)}return s}
+let R=null;
+function renderStats(){
+  document.querySelectorAll('.periods [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===period));
+  R=range();$('ptitle').textContent=R.lab;$('next').disabled=offset>=0;
+  const list=trips.filter(t=>t.ts>=R.a&&t.ts<R.b),s=sum(list);
+  const pr=sum(trips.filter(t=>{const L=R.b-R.a;return t.ts>=R.a-L&&t.ts<R.a}));
+  const diff=period==='month'?'':(pr.c?` <small>${s.profit>=pr.profit?'▲':'▼'} ${money(Math.abs(s.profit-pr.profit))} 比上期</small>`:'');
+  let hrs=hoursIn(R.a,R.b),est=false;if(!hrs&&list.length){hrs=estHours(list);est=true}
+  $('kpis').innerHTML=[
+    ['hero','淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','總收入',money(s.fare)+(s.tip?` <small>含小費 ${money(s.tip)}</small>`:'')],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
+    ['','行車成本',money(s.cost)],['','平均每單淨利',s.c?money(s.profit/s.c):'$0']
+  ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
+  $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
+  {const base=t=>S.tipReb?(t.total??t.fare):t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
+   $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在斷層區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在斷層區。</p>`)+`<p class="hint">斷層區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有斷層'}。以現在設定的級距計算。</p>`}
+  $('chartTitle').textContent=period==='day'?'每小時淨利':'每日淨利';
+  R.vals=R.units.map(u=>sum(list.filter(t=>t.ts>=u.s&&t.ts<u.e)).profit);
+  draw();
+  const p=[['回金給平台',s.reb,'var(--ink)'],['電費',s.fuel,'#5e5e5e'],['折舊保養',s.wear,'#a8a8a8'],['過路／其他',s.toll,'#f2c2ad'],['淨利',s.profit,'var(--or)']];
+  $('breakdown').innerHTML=s.fare?p.map(x=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0"><span>${x[0]}</span><span style="background:var(--soft);border:1.5px solid var(--line);height:18px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0,x[1]/s.fare*100).toFixed(1)}%;background:${x[2]}"></i></span><span class="num" style="text-align:right">${money(x[1])} <small style="color:var(--mute)">${Math.round(x[1]/s.fare*100)}%</small></span></div>`).join(''):'<div class="empty">這段期間還沒有紀錄</div>';
+}
+
+let hmSel=null;
+function renderHeat(){
+  const days=n($('hmRange').value),from=days?Date.now()-days*864e5:0,metric=$('hmMetric').value;
+  const cell=()=>({p:0,c:0,h:0}),G=Array.from({length:7},()=>Array.from({length:12},cell));
+  for(const t of trips){if(t.ts<from)continue;const d=new Date(t.ts),w=(d.getDay()+6)%7,b=Math.floor(d.getHours()/2);G[w][b].p+=t.profit;G[w][b].c++}
+  for(const x of shifts){let a=Math.max(x.start,from);const e=x.end||Date.now();while(a<e){const d=new Date(a),nx=new Date(d);nx.setMinutes(0,0,0);nx.setHours(d.getHours()+1);const stop=Math.min(e,+nx);G[(d.getDay()+6)%7][Math.floor(d.getHours()/2)].h+=(stop-a)/36e5;a=stop}}
+  const hasH=G.some(r=>r.some(c=>c.h>0));
+  const val=c=>metric==='wage'?(c.h>=.25?c.p/c.h:null):metric==='profit'?(c.c?c.p:null):metric==='avg'?(c.c?c.p/c.c:null):(c.c||null);
+  const vs=G.flat().map(val).filter(v=>v!=null),mx=Math.max(1,...vs);
+  const W='一二三四五六日',fmt=v=>metric==='count'?v+'':(Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':Math.round(v)+'');
+  let h='<span></span>'+Array.from({length:12},(_,i)=>`<span class="h">${i*2}</span>`).join('');
+  G.forEach((r,w)=>{h+=`<span class="d">${W[w]}</span>`;r.forEach((c,b)=>{const v=val(c);const k=v==null?0:Math.max(0,v)/mx;const bg=v==null?'':`--c:color-mix(in srgb,#e8602c ${Math.round(12+k*88)}%,var(--card))`;const tc=k>.55?';--t:#111':'';h+=`<button type="button" data-hc="${w}-${b}" style="${bg}${tc}" class="${hmSel===w+'-'+b?'sel':''}" aria-label="週${W[w]} ${b*2}–${b*2+2} 時">${v==null?'':esc(fmt(v))}</button>`})});
+  $('hm').innerHTML=h;
+  const best=[];G.forEach((r,w)=>r.forEach((c,b)=>{const v=val(c);if(v!=null&&(metric!=='wage'||c.h>=.5))best.push({w,b,v})}));best.sort((a,b)=>b.v-a.v);
+  const lab={wage:'時薪',profit:'總淨利',avg:'平均每單',count:'單數'}[metric];
+  $('hmBest').textContent=metric==='wage'&&!hasH?'還沒有打卡資料，先按上方「上線打卡」，或改看總淨利、平均每單。':best.length?'最好賺：'+best.slice(0,3).map(x=>`週${W[x.w]} ${x.b*2}–${x.b*2+2} 時（${lab} ${metric==='count'?x.v+' 單':money(x.v)}）`).join('、'):'這段期間還沒有紀錄';
+  R.G=G;R.W=W;
+}
+$('hm').addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;hmSel=b.dataset.hc;const[w,k]=hmSel.split('-').map(Number),c=R.G[w][k];$('hmCell').textContent=`週${R.W[w]} ${k*2}–${k*2+2} 時：${c.c} 單，淨利 ${money(c.p)}，平均每單 ${c.c?money(c.p/c.c):'—'}，上線 ${c.h.toFixed(1)} 小時，時薪 ${c.h>=.25?money(c.p/c.h):'—（打卡時數不足）'}`;renderHeat()});
+$('hmMetric').addEventListener('change',renderHeat);$('hmRange').addEventListener('change',renderHeat);
+const svg=$('chart');
+function draw(){
+  if(!R||!R.vals)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const v=R.vals,mx=Math.max(1,...v),mn=Math.min(0,...v),pl=W<520?8:46,pb=26,pt=12,cw=W-pl-8,ch=H-pt-pb,y=x=>pt+(mx-x)/(mx-mn)*ch,bw=cw/v.length;
+  let g='';
+  if(W>=520)for(const t of[mx,mx/2]){g+=`<line x1="${pl}" x2="${W-8}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(money(t))}</text>`}
+  g+=`<line x1="${pl}" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)"/>`;
+  const step=v.length>16?(W<520?7:3):1;
+  v.forEach((x,i)=>{const X=pl+i*bw+bw*.15,w=Math.max(2,bw*.7),y0=y(0),y1=y(x);
+    if(x)g+=`<rect x="${X}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" rx="0" fill="${x<0?'var(--loss)':'var(--or)'}" stroke="var(--line)" stroke-width="1.5"><title>${esc(R.units[i].l)}：${esc(money(x))}</title></rect>`;
+    if(i%step===0)g+=`<text x="${X+w/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(R.units[i].l)}</text>`});
+  if(v.every(x=>!x))g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">這段期間還沒有紀錄</text>`;
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+document.querySelectorAll('.periods [data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;offset=0;renderStats()});
+$('prev').onclick=()=>{offset--;renderStats()};$('next').onclick=()=>{if(offset<0){offset++;renderStats()}};
+
+// ---- 紀錄 ----
+function renderLog(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=[...trips].filter(t=>!q||[t.from,t.to,t.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
+  if(!list.length){$('logList').innerHTML=`<div class="empty">${trips.length?'找不到符合的紀錄':'還沒有紀錄。到「算一單」算完按「記錄這一單」就會出現在這裡。'}</div>`;return}
+  const groups={};for(const t of list){const d=new Date(t.ts),k=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;(groups[k]=groups[k]||[]).push(t)}
+  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span class="num ${s.profit<0?'negc':'pos'}">${money(s.profit)}</span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money(t.total??t.fare)}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+}
+$('logList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)delTrip(b.dataset.del)});
+$('q').addEventListener('input',renderLog);
+$('copyCsv').onclick=async()=>{const h='時間,上車,下車,載客公里,空車公里,等待分鐘,等待費,應收車資,小費,總收入,回金,電費,折舊,過路其他,成本,淨利,備註';const rows=[...trips].sort((a,b)=>a.ts-b.ts).map(t=>[new Date(t.ts).toLocaleString('zh-TW',{hour12:false}),t.from,t.to,t.km,t.emptyKm,t.wait||0,t.waitFee||0,t.fare,t.tip||0,t.total??t.fare,t.reb,t.fuel,t.wear,(t.toll||0)+(t.other||0),t.cost,t.profit,t.note].map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(','));dl('跑車紀錄-'+stamp()+'.csv','\ufeff'+[h,...rows].join('\n'),'text/csv');toast('已下載 CSV，可用 Excel 或 Google 試算表打開')};
+
+// ---- 設定 ----
+const SF={sBase:'base',sPerKm:'perKm',sMin:'min',sRound:'round',sHome:'home',sFast:'fast',sFastPct:'fastPct',sKmKwh:'kmKwh',sWait:'waitRate',sWear:'wear',sEmpty:'empty'};
+function tierRowsHtml(){$('tierRows').innerHTML=S.tiers.map((t,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;margin-bottom:8px"><div><input aria-label="門檻 ${i+1}（元）" data-tt="${i}" type="number" min="0" value="${esc(t[0])}" placeholder="超過幾元"></div><div><input aria-label="比例 ${i+1}（%）" data-tp="${i}" type="number" min="0" step="0.1" value="${esc(t[1])}" placeholder="回金 %"></div><button type="button" class="del" data-tdel="${i}" aria-label="刪除這一級">刪除</button></div>`).join('');tierHint()}
+function readTiers(){return S.tiers.map((_,i)=>[n(document.querySelector(`[data-tt="${i}"]`).value),n(document.querySelector(`[data-tp="${i}"]`).value)])}
+function tierHint(){const t0=S.tiers;S.tiers=readTiers();const zs=gapZones();S.tiers=t0;const zt=zs.filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th).map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元`).join('、');const t=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);$('tierHint').textContent=t.length?`${t[0][0]} 元以下免回金；`+t.map((x,i)=>`${x[0]+1}${t[i+1]?'–'+t[i+1][0]:' 元以上'}${t[i+1]?' 元':''} 回 ${x[1]}%`).join('；')+`。例：車資 $650 → 回 ${(()=>{let r=0;for(const x of t)if(650>x[0])r=x[1];return r})()}%`:'未設定級距';if(zt)$('tierHint').textContent+=`。斷層區（實收反而比門檻價少）：${zt}`}
+$('tierRows').addEventListener('input',tierHint);
+$('tierRows').addEventListener('click',e=>{const b=e.target.closest('[data-tdel]');if(!b)return;S.tiers=readTiers();S.tiers.splice(+b.dataset.tdel,1);tierRowsHtml()});
+$('tierAdd').onclick=()=>{S.tiers=readTiers();const last=S.tiers[S.tiers.length-1];S.tiers.push(last?[last[0]+300,last[1]+5]:[300,10]);tierRowsHtml()};
+function fillSettings(){tierRowsHtml();$('sApi').value=S.api||'';$('sApiTok').value=S.apiToken||'';for(const[id,k]of Object.entries(SF))$(id).value=S[k];$('sRebOn').checked=S.rebOn;$('sTipReb').checked=S.tipReb;sHint()}
+function sHint(){const t={home:n($('sHome').value),fast:n($('sFast').value),fastPct:n($('sFastPct').value),kmKwh:n($('sKmKwh').value)},e=elecPerKm(t),w=n($('sWear').value),per=e+w;$('sCalc').textContent=`平均電價 ${kwhPrice(t).toFixed(2)} 元／度。每公里行車成本約 ${per.toFixed(2)} 元（電 ${e.toFixed(2)} ＋ 折舊 ${w.toFixed(2)}）。每公里收 ${n($('sPerKm').value)} 元，扣成本後每公里約賺 ${(n($('sPerKm').value)-per).toFixed(2)} 元（未扣回金）。`}
+document.querySelectorAll('#v-settings input').forEach(e=>e.addEventListener('input',sHint));
+$('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=$('sTipReb').checked;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
+
+function renderAll(){renderStats();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
+function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='stats')requestAnimationFrame(draw)}
+addEventListener('hashchange',route);
+
+{const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+for(const t of document.querySelectorAll('[data-tick]')){const w=t.dataset.tick==='date'?[ds]:['NET PROFIT','淨利',ds];const one=Array.from({length:14},(_,i)=>`<span>${esc(w[i%w.length])}</span>`).join('');t.innerHTML=one+one}}
+if(!shifts.length)$('hmMetric').value='profit';
+fillSettings();resetForm();renderAll();route();
+
+// ---- 備份 ----
+function stamp(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
+function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function backupInfo(){const t=LS.get('drv_bk',0);$('backupInfo').textContent=`目前 ${trips.length} 單、${shifts.length} 段打卡。`+(t?`上次備份：${new Date(t).toLocaleDateString('zh-TW')}。`:'還沒備份過。')}
+$('bkOut').onclick=()=>{const S2={...S};delete S2.apiToken;dl('跑車備份-'+stamp()+'.json',JSON.stringify({app:'paoche',v:1,exported:Date.now(),settings:S2,trips,shifts}),'application/json');LS.set('drv_bk',Date.now());backupInfo();toast('已下載備份檔，請存到雲端硬碟或傳給自己')};
+$('bkInBtn').onclick=()=>{$('bkIn').value='';$('bkIn').click()};
+$('bkIn').addEventListener('change',async()=>{const f=$('bkIn').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='paoche'||!Array.isArray(j.trips))throw 0;
+  const tid=new Set(trips.map(t=>t.id)),sid=new Set(shifts.map(x=>x.id));let a=0,b=0;
+  for(const t of j.trips)if(t&&t.id&&typeof t.ts==='number'&&!tid.has(t.id)){trips.push(t);a++}
+  for(const x of (j.shifts||[]))if(x&&x.id&&typeof x.start==='number'&&!sid.has(x.id)){shifts.push(x);b++}
+  if(j.settings&&typeof j.settings==='object'){const keep={api:S.api,apiToken:S.apiToken};S={...DEF,...j.settings,...keep};LS.set('drv_s',S);fillSettings();resetForm()}
+  LS.set('drv_t',trips);LS.set('drv_sh',shifts);renderAll();backupInfo();toast(`已匯入 ${a} 單、${b} 段打卡`)}catch(e){toast('這不是「跑車，順起來」的備份檔')}});
+
+// ---- 安裝到主畫面 / 離線 ----
+let deferredInstall=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!isStandalone()&&!LS.get('drv_noinst',false)&&ios){$('installTxt').textContent='加到主畫面：點 Safari 下方的「分享」按鈕，再選「加入主畫面」。';$('installBtn').hidden=true;$('installBox').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(!LS.get('drv_noinst',false))$('installBox').hidden=false});
+$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;$('installBox').hidden=true};
+$('installNo').onclick=()=>{LS.set('drv_noinst',true);$('installBox').hidden=true};
+addEventListener('appinstalled',()=>{$('installBox').hidden=true;toast('已加到主畫面')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+$('aiBtn').hidden=!hasApi();backupInfo();
+$('apiSave').onclick=()=>{const u=$('sApi').value.trim();if(u&&!/^https:\/\//.test(u)){$('apiMsg').textContent='服務網址要以 https:// 開頭。';return}S.api=u;S.apiToken=$('sApiTok').value.trim();LS.set('drv_s',S);$('aiBtn').hidden=!hasApi();$('apiMsg').textContent=u?'已儲存。輸入地點就會自動算里程。':'已清除，改回免費模式。';};
+$('apiTest').onclick=async()=>{const keep={api:S.api,apiToken:S.apiToken};S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('apiMsg').textContent='測試中…';
+  try{const r=await api('/route',{from:'台北車站',to:'台北101'});$('apiMsg').textContent=n(r.km)>0?`連線成功：台北車站 → 台北101 約 ${n(r.km).toFixed(1)} 公里。記得按「儲存服務設定」。`:'連上了，但沒有算出里程。'}catch(e){$('apiMsg').textContent='測試失敗：'+apiErr(e)}finally{S.api=keep.api;S.apiToken=keep.apiToken}};
+}
+</script>
+</body>
+</html>
