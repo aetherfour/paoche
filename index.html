@@ -96,8 +96,7 @@ button:disabled{opacity:.4;box-shadow:none}
 [data-photo]{margin-bottom:6px}[data-photo] .pri{width:100%}
 
 .navrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.navrow .btn{flex:1 1 180px}
-.adj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.adj button{min-height:40px;padding:0;font-family:"Anton",sans-serif;font-size:16px}
-.src{margin-left:6px;font-size:12px;background:#111;color:#fff;padding:1px 6px;font-weight:700}.src:empty{display:none}
+.src{white-space:nowrap;margin-left:6px;font-size:12px;background:#111;color:#fff;padding:1px 6px;font-weight:700}.src:empty{display:none}
 @media(max-width:860px){#save{position:sticky;bottom:12px;z-index:4;box-shadow:0 6px 0 #111}}
 .links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
 .link{background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:500;font-size:15px}
@@ -124,8 +123,16 @@ button:disabled{opacity:.4;box-shadow:none}
 .legend span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;background:var(--c);border:1.5px solid #111;vertical-align:-1px}
 .dist{margin-top:12px;font-size:14px;font-weight:500}
 /* 成效 */
-.periods{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-.periods button.on{background:#111;color:var(--or);border-color:#111}
+.periods{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:16px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px solid var(--line)}
+.seg button{border:0;border-left:2px solid var(--line);min-height:50px;font-size:18px;font-weight:900;background:var(--card);color:var(--mute)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--or);color:#111}
+.cust label{margin-top:0}.chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips2 button{min-height:38px;padding:4px 12px;font-size:14px}
+.periods .pnav{margin:0;display:grid;grid-template-columns:50px minmax(0,1fr) 50px;align-items:center;gap:8px}
+.periods .pnav button{min-height:46px;font-size:22px;padding:0}
+.periods .ptitle{text-align:center;font-size:20px;font-weight:900}
+@media(min-width:1000px){.periods{grid-template-columns:minmax(0,480px) minmax(0,480px);justify-content:space-between;align-items:center}.cust{grid-column:2}}
 .pnav{margin-left:auto;display:flex;gap:8px;align-items:center}
 .ptitle{font-weight:900;font-size:16px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -174,8 +181,7 @@ pre,.scroll{overflow-x:auto}
       <div class="navrow"><a class="btn" id="mapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener">開 Google 導航</a><button id="aiBtn" class="btn" type="button" hidden>AI 重新估算</button></div>
       <p class="hint" id="aiMsg"></p>
       <div class="row">
-        <div><label for="km">載客里程（公里）<span class="src" id="kmSrc"></span></label><input id="km" type="number" inputmode="decimal" min="0" step="0.1" value="0">
-          <div class="adj"><button type="button" data-adj="-1">−1</button><button type="button" data-adj="-0.1">−0.1</button><button type="button" data-adj="0.1">+0.1</button><button type="button" data-adj="1">+1</button></div></div>
+        <div><label for="km">載客里程（公里）<span class="src" id="kmSrc"></span></label><input id="km" type="number" inputmode="decimal" min="0" step="0.1" value="0"></div>
         <div><label for="wait">等待時間（分鐘）</label><input id="wait" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
       </div>
       <label for="paid">客人實付（含小費，沒給可留空）</label><input id="paid" type="number" inputmode="numeric" min="0">
@@ -223,8 +229,12 @@ pre,.scroll{overflow-x:auto}
   <div class="sync-bar mob" id="toPcBar"><span>想在電腦大螢幕看分析？</span><button class="pri" type="button" data-share>傳到電腦</button></div>
   <div class="sync-bar desk" id="fromPhoneBar"><span id="impInfo">在手機按「傳到電腦」，把檔案用 LINE 傳給自己，再到這裡匯入。</span><button class="pri" type="button" data-import>匯入手機資料</button></div>
   <div class="periods">
-    <button data-p="day" type="button">日</button><button data-p="week" type="button">週</button><button data-p="month" type="button">月</button>
+    <div class="seg" role="tablist" aria-label="分析期間"><button data-p="day" type="button" role="tab">日</button><button data-p="week" type="button" role="tab">週</button><button data-p="month" type="button" role="tab">月</button><button data-p="custom" type="button" role="tab">自訂</button></div>
     <div class="pnav"><button id="prev" type="button" aria-label="上一期">‹</button><span class="ptitle" id="ptitle"></span><button id="next" type="button" aria-label="下一期">›</button></div>
+    <div class="cust" id="cust" hidden>
+      <div class="row"><div><label for="cFrom">開始日期</label><input id="cFrom" type="date"></div><div><label for="cTo">結束日期</label><input id="cTo" type="date"></div></div>
+      <div class="chips2"><button type="button" data-q="7">近 7 天</button><button type="button" data-q="30">近 30 天</button><button type="button" data-q="90">近 90 天</button><button type="button" data-q="ly">上個月</button><button type="button" data-q="y">今年</button></div>
+    </div>
   </div>
   <div class="dash">
     <div class="kpis a-k" id="kpis"></div>
@@ -245,8 +255,6 @@ pre,.scroll{overflow-x:auto}
 
 <section class="view" id="v-log">
   <div class="acts" style="margin:0 0 6px"><input id="q" placeholder="搜尋地點或備註" style="flex:1 1 220px;width:auto"><button id="copyCsv" type="button">下載 CSV</button></div>
-  <div class="photo card" data-photo style="margin:10px 0 4px"><h2>用照片新增一單</h2><button class="pri" type="button" data-pick>上傳接單截圖</button><p class="hint" data-pmsg>上傳叫車平台的接單畫面或照片，會讀出上下車地點，帶到「算一單」讓你確認後記錄。</p></div>
-  <input type="file" id="photoIn" accept="image/*" hidden>
   <div id="logList"></div>
   <div class="card" style="margin-top:24px"><h2>上下線打卡</h2>
     <div id="shiftList"></div>
@@ -292,7 +300,7 @@ pre,.scroll{overflow-x:auto}
     </div>
     <div class="card">
       <h2>自動服務（選填）</h2>
-      <p class="hint" style="margin-top:0">填上服務網址後，輸入地點會用 Google 地圖自動算出實際里程，上傳截圖會用 AI 讀取。沒填也能用：里程手動填或用 ± 微調，截圖在手機上辨識。</p>
+      <p class="hint" style="margin-top:0">填上服務網址後，輸入地點會用 Google 地圖自動算出實際里程，上傳截圖會用 AI 讀取。沒填也能用：里程手動填，截圖在手機上辨識。</p>
       <label for="sApi">服務網址</label><input id="sApi" type="url" inputmode="url" placeholder="https://xxxx.workers.dev" autocomplete="off">
       <label for="sApiTok">通行碼</label><input id="sApiTok" type="text" autocomplete="off" placeholder="由管理者提供">
       <div class="acts"><button class="pri" id="apiSave" type="button">儲存服務設定</button><button id="apiTest" type="button">測試連線</button></div>
@@ -301,6 +309,7 @@ pre,.scroll{overflow-x:auto}
   </div>
 </section>
 </main>
+<input type="file" id="photoIn" accept="image/*" hidden>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>復原</button></div>
 
 <script>
@@ -376,7 +385,7 @@ const hasApi=()=>/^https:\/\//.test(String(S.api||'').trim());
 // ---- 自動算里程 ----
 let kmSrc='none',estT=null,estSeq=0;const kmCache=LS.get('drv_kmc',{});
 function setSrc(src,t){kmSrc=src;$('kmSrc').textContent=t||''}
-function applyKm(r,tag){$('km').value=n(r.km).toFixed(1);setSrc('auto','Google');$('aiMsg').textContent=`路線約 ${n(r.km).toFixed(1)} 公里、${Math.round(n(r.minutes))} 分鐘${tag||''}。跑完不同可直接改或按 ± 微調。`;update()}
+function applyKm(r,tag){$('km').value=n(r.km).toFixed(1);setSrc('auto','Google');$('aiMsg').textContent=`路線約 ${n(r.km).toFixed(1)} 公里、${Math.round(n(r.minutes))} 分鐘${tag||''}。跑完不同可直接改。`;update()}
 async function estimateKm(force){
   const o=$('from').value.trim(),d=$('to').value.trim();if(!hasApi()||!o||!d)return;
   const key=o+'→'+d;if(!force&&kmCache[key]){applyKm(kmCache[key],'（之前算過）');return}
@@ -392,8 +401,7 @@ async function estimateKm(force){
 function autoKm(){clearTimeout(estT);if(kmSrc==='manual'&&n($('km').value)>0)return;estT=setTimeout(()=>estimateKm(false),350)}
 $('from').addEventListener('change',autoKm);$('to').addEventListener('change',autoKm);
 $('aiBtn').textContent='重新計算里程';$('aiBtn').onclick=()=>estimateKm(true);
-$('km').addEventListener('input',()=>setSrc('manual','手動'));
-document.querySelector('.adj').addEventListener('click',e=>{const b=e.target.closest('[data-adj]');if(!b)return;const v=Math.max(0,Math.round((n($('km').value)+n(b.dataset.adj))*10)/10);$('km').value=v.toFixed(1);setSrc('manual','已微調');update()});
+$('km').addEventListener('input',()=>setSrc('manual',''));
 
 // ---- 照片轉文字 ----
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('photoIn').value='';$('photoIn').click()}});
@@ -470,7 +478,7 @@ setInterval(()=>{if(active())renderShift()},30000);
 $('shAdd').onclick=()=>{const a=new Date($('shA').value).getTime(),b=new Date($('shB').value).getTime();if(!(a<b)){toast('下線時間要晚於上線時間');return}putShift({id:'s'+a.toString(36)+'m',start:a,end:b});$('shA').value=$('shB').value='';toast('已補上 '+dur(b-a))};
 $('shiftList').addEventListener('click',e=>{const b=e.target.closest('[data-sdel]');if(b)dropShift(b.dataset.sdel)});
 function renderShiftList(){const L=[...shifts].sort((a,b)=>b.start-a.start).slice(0,30);const f=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-  $('shiftList').innerHTML=L.length?`<table><thead><tr><th>上線</th><th>下線</th><th class="r">時數</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td class="num">${f(x.start)}</td><td class="num">${x.end?f(x.end):'上線中'}</td><td class="r">${dur((x.end||Date.now())-x.start)}</td><td class="r"><button class="del" data-sdel="${esc(x.id)}" type="button">刪除</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">還沒有打卡紀錄。開始跑之前按上方「上線打卡」，收工按「下線打卡」，就能算出時薪。</div>'}
+  $('shiftList').innerHTML=L.length?`<table><thead><tr><th>上線</th><th>下線</th><th class="r">時數</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td class="num">${f(x.start)}</td><td class="num">${x.end?f(x.end):'上線中'}</td><td class="r">${dur((x.end||Date.now())-x.start)}</td><td class="r"><button class="del" data-sdel="${esc(x.id)}" type="button">刪除</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">還沒有打卡紀錄。開始跑之前到「算一單」按「上線打卡」，收工按「下線打卡」，就能算出時薪。</div>'}
 function hoursIn(a,b){let h=0;for(const x of shifts){const e=x.end||Date.now();h+=Math.max(0,Math.min(e,b)-Math.max(x.start,a))}return h/36e5}
 function estHours(list){const days={};for(const t of list){const k=new Date(t.ts).toDateString();(days[k]=days[k]||[]).push(t.ts)}let h=0;for(const v of Object.values(days))h+=(Math.max(...v)-Math.min(...v))/36e5+0.5;return h}
 
@@ -486,23 +494,33 @@ function range(){
   else{d.setDate(1);d.setMonth(d.getMonth()+offset);a=+d;const e=new Date(d);e.setMonth(e.getMonth()+1);b=+e;const nd=Math.round((b-a)/864e5);for(let i=0;i<nd;i++){const x=new Date(a);x.setDate(i+1);const y=new Date(x);y.setDate(y.getDate()+1);units.push({s:+x,e:+y,l:String(i+1)})}lab=`${d.getFullYear()} 年 ${d.getMonth()+1} 月`}
   return{a,b,units,lab};
 }
+function ymd(t){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function dayStart(str){const[y,m,d]=String(str).split('-').map(Number);return y?+new Date(y,m-1,d):NaN}
+let cust=LS.get('drv_cust',null);if(!cust){const t=new Date();t.setHours(0,0,0,0);cust={from:ymd(+t-29*864e5),to:ymd(+t)}}
+function customRange(){let a=dayStart(cust.from),b=dayStart(cust.to);if(isNaN(a)||isNaN(b)){const t=new Date();t.setHours(0,0,0,0);b=+t;a=b-29*864e5}if(a>b)[a,b]=[b,a];b=+new Date(new Date(b).setDate(new Date(b).getDate()+1));
+  const days=Math.round((b-a)/864e5),units=[];
+  if(days<=62){for(let i=0;i<days;i++){const x=new Date(a);x.setDate(x.getDate()+i);const y=new Date(x);y.setDate(y.getDate()+1);units.push({s:+x,e:+y,l:`${x.getMonth()+1}/${x.getDate()}`})}}
+  else{let x=new Date(a);x.setDate(1);while(+x<b){const y=new Date(x);y.setMonth(y.getMonth()+1);units.push({s:Math.max(+x,a),e:Math.min(+y,b),l:`${x.getMonth()+1}月`});x=y}}
+  const f=new Date(a),t2=new Date(b-1);return{a,b,units,lab:`${f.getMonth()+1}/${f.getDate()} – ${t2.getMonth()+1}/${t2.getDate()}（${days} 天）`,monthly:days>62}}
 function sum(list){const s={c:list.length,tip:0,fare:0,reb:0,fuel:0,wear:0,toll:0,cost:0,profit:0,km:0};for(const t of list){s.fare+=(t.total??t.fare);s.tip+=Math.max(0,t.tip||0);s.reb+=t.reb;s.fuel+=t.fuel;s.wear+=t.wear;s.toll+=(t.toll||0)+(t.other||0);s.cost+=t.cost;s.profit+=t.profit;s.km+=t.km+(t.emptyKm||0)}return s}
 let R=null;
 function renderStats(){
   document.querySelectorAll('.periods [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===period));
-  R=range();$('ptitle').textContent=R.lab;$('next').disabled=offset>=0;
+  const isC=period==='custom';$('cust').hidden=!isC;document.querySelector('.periods .pnav').style.display=isC?'none':'';
+  if(isC){$('cFrom').value=cust.from;$('cTo').value=cust.to}
+  R=isC?customRange():range();$('ptitle').textContent=R.lab;$('next').disabled=offset>=0;
   const list=trips.filter(t=>t.ts>=R.a&&t.ts<R.b),s=sum(list);
   const pr=sum(trips.filter(t=>{const L=R.b-R.a;return t.ts>=R.a-L&&t.ts<R.a}));
-  const diff=period==='month'?'':(pr.c?` <small>${s.profit>=pr.profit?'▲':'▼'} ${money(Math.abs(s.profit-pr.profit))} 比上期</small>`:'');
+  const diff=period==='month'||isC?'':(pr.c?` <small>${s.profit>=pr.profit?'▲':'▼'} ${money(Math.abs(s.profit-pr.profit))} 比上期</small>`:'');
   let hrs=hoursIn(R.a,R.b),est=false;if(!hrs&&list.length){hrs=estHours(list);est=true}
   $('kpis').innerHTML=[
-    ['hero','淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','總收入',money(s.fare)+(s.tip?` <small>含小費 ${money(s.tip)}</small>`:'')],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
+    ['hero',isC?'區間淨利':(offset===0?{day:'今日',week:'本週',month:'本月'}:{day:'這天',week:'這週',month:'這個月'})[period]+'淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','總收入',money(s.fare)+(s.tip?` <small>含小費 ${money(s.tip)}</small>`:'')],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
     ['','行車成本',money(s.cost)],['','平均每單淨利',s.c?money(s.profit/s.c):'$0']
   ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
   $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
   {const base=t=>S.tipReb?(t.total??t.fare):t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
    $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在斷層區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在斷層區。</p>`)+`<p class="hint">斷層區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有斷層'}。以現在設定的級距計算。</p>`}
-  $('chartTitle').textContent=period==='day'?'每小時淨利':'每日淨利';
+  $('chartTitle').textContent=period==='day'?'每小時淨利':R.monthly?'每月淨利':'每日淨利';
   renderLen(list);
   R.vals=R.units.map(u=>sum(list.filter(t=>t.ts>=u.s&&t.ts<u.e)).profit);
   draw();
@@ -563,6 +581,12 @@ function renderLen(list){const B=[[0,5,'5 公里內'],[5,10,'5–10'],[10,20,'10
   $('lenBox').innerHTML=list.length?`<div class="scroll"><table class="lent"><thead><tr><th>載客里程</th><th class="r">單數</th><th class="r">平均每單淨利</th><th class="r">每公里淨利</th><th class="r">回金占比</th></tr></thead><tbody>${rows.map(r=>`<tr${best&&r===best?' style="background:var(--soft)"':''}><td>${r.l}</td><td class="r num">${r.c}</td><td class="r num">${r.c?money(r.avg):'—'}</td><td class="r num">${r.c?money(r.pk):'—'}</td><td class="r num">${r.c?Math.round(r.rr*100)+'%':'—'}</td></tr>`).join('')}</tbody></table></div><p class="hint">${best?`這段期間「${best.l}」的單每公里最賺（${money(best.pk)}）。`:''}每公里淨利已含空車接客的里程。</p>`:'<div class="empty">這段期間還沒有紀錄</div>'}
 
 document.querySelectorAll('.periods [data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;offset=0;renderStats()});
+function setCust(f,t){cust={from:f,to:t};LS.set('drv_cust',cust);renderStats()}
+$('cFrom').addEventListener('change',()=>setCust($('cFrom').value,$('cTo').value));$('cTo').addEventListener('change',()=>setCust($('cFrom').value,$('cTo').value));
+document.querySelector('.chips2').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const t=new Date();t.setHours(0,0,0,0);const q=b.dataset.q;
+  if(q==='ly'){const a=new Date(t.getFullYear(),t.getMonth()-1,1),z=new Date(t.getFullYear(),t.getMonth(),0);setCust(ymd(+a),ymd(+z))}
+  else if(q==='y')setCust(ymd(+new Date(t.getFullYear(),0,1)),ymd(+t));
+  else setCust(ymd(+t-(n(q)-1)*864e5),ymd(+t))});
 $('prev').onclick=()=>{offset--;renderStats()};$('next').onclick=()=>{if(offset<0){offset++;renderStats()}};
 
 // ---- 紀錄 ----
@@ -591,7 +615,7 @@ document.querySelectorAll('#v-settings input').forEach(e=>e.addEventListener('in
 $('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=$('sTipReb').checked;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
 
 function renderAll(){renderStats();renderTrend();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
-function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()})}
+function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));$('shiftbar').hidden=ok!=='calc';if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()})}
 addEventListener('hashchange',route);
 
 {const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
