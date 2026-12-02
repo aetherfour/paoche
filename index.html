@@ -38,9 +38,9 @@ header .band{display:flex;align-items:center;gap:14px}
 header h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1.02;font-weight:900;letter-spacing:.02em;white-space:nowrap}
 .sync{margin-left:auto;font-size:13px;font-weight:700;border:2px solid #111;padding:3px 10px;white-space:nowrap}
 nav{position:sticky;top:0;z-index:6;background:#111;display:flex;gap:0;overflow-x:auto;padding:0 max(4vw,16px)}
-nav a{flex:none;color:#fff;text-decoration:none;padding:6px 18px;min-height:40px;display:flex;align-items:center;font-weight:700;border-bottom:3px solid transparent}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 18px;min-height:48px;display:flex;align-items:center;font-weight:700;border-bottom:4px solid transparent}
 nav a.on{border-bottom-color:var(--or);color:var(--or)}
-@media(max-width:600px){.sync{font-size:12px;padding:2px 6px}nav{justify-content:space-between;padding:0 6px}nav a{padding:6px 10px;font-size:15px}}
+@media(max-width:600px){.sync{font-size:12px;padding:2px 6px}nav{justify-content:space-between;padding:0 6px}nav a{padding:12px 10px;font-size:15px}}
 main{max-width:1180px;margin:auto;padding:24px max(4vw,16px) 70px}
 .view{display:none}.view.on{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
@@ -165,6 +165,7 @@ pre,.scroll{overflow-x:auto}
 <header class="tape">
   <div class="tick top" data-tick="date" aria-hidden="true"></div>
   <div class="band"><h1>跑車，順起來</h1><span class="sync" id="sync">存在本機</span></div>
+  <div class="tick bot" data-tick="date" aria-hidden="true"></div>
 </header>
 <nav><a href="#calc" data-v="calc">算一單</a><a href="#stats" data-v="stats">成效分析</a><a href="#log" data-v="log">接單紀錄</a><a href="#settings" data-v="settings">費率設定</a></nav>
 <main>
@@ -175,8 +176,8 @@ pre,.scroll{overflow-x:auto}
     <div class="card">
       <div class="photo" data-photo><button class="pri" type="button" data-pick>上傳接單截圖，自動填地點</button><p class="hint" data-pmsg>拍照或截圖都可以，會讀出上下車地點。</p></div>
       <div id="ocrPick" hidden><p class="best" id="ocrAsk">點選上車地點</p><div class="chips" id="ocrChips"></div><div class="acts"><button class="link" id="ocrSkip" type="button">這張找不到，改手動輸入</button></div></div>
-      <label for="from">上車地點</label><input id="from">
-      <label for="to">下車地點</label><input id="to">
+      <label for="from">上車地點</label><input id="from" placeholder="例：台北車站">
+      <label for="to">下車地點</label><input id="to" placeholder="例：桃園機場第二航廈">
       <div class="navrow"><a class="btn" id="mapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener">開 Google 導航</a><button id="aiBtn" class="btn" type="button" hidden>AI 重新估算</button></div>
       <p class="hint" id="aiMsg"></p>
       <div class="row">
@@ -209,12 +210,12 @@ pre,.scroll{overflow-x:auto}
     </div>
     <div class="meterwrap">
       <div class="meter" aria-live="polite">
-        <div class="band"><div class="lab">此單淨利</div><div class="big num" id="mProfit">$0</div></div>
+        <div class="band"><div class="lab">這單淨利</div><div class="big num" id="mProfit">$0</div></div>
         <div class="mbody">
         <div class="mrows">
           <div><span class="lab">總收入</span><b class="num" id="mFare">$0</b></div>
           <div><span class="lab">回給平台</span><b class="num" id="mReb">$0</b></div>
-          <div><span class="lab">此單實收</span><b class="num" id="mNet">$0</b></div>
+          <div><span class="lab">司機實收</span><b class="num" id="mNet">$0</b></div>
           <div><span class="lab">行車成本</span><b class="num" id="mCost">$0</b></div>
         </div>
         <div class="dist" id="mDetail"></div>
@@ -350,11 +351,7 @@ function update(){
   $('mFare').textContent=money(c.paid);$('mReb').textContent=money(c.reb);$('mNet').textContent=money(c.net);$('mCost').textContent=money(c.cost);
   const parts=[[c.reb,'#111'],[c.fuel,'#5e5e5e'],[c.wear,'#a8a8a8'],[f.toll+f.other,'#f2c2ad'],[Math.max(0,c.profit),'#fff']],tot=parts.reduce((a,p)=>a+p[0],0)||1;
   if($('mSplit'))$('mSplit').innerHTML=parts.map(p=>`<i style="width:${(p[0]/tot*100).toFixed(2)}%;background:${p[1]}"></i>`).join('');
-  $('mDetail').textContent=`總里程 ${+c.tk.toFixed(1)} 公里（載客 ${+f.km.toFixed(1)}＋空車 ${+f.emptyKm.toFixed(1)}）｜耗電約 ${S.kmKwh>0?(c.tk/S.kmKwh).toFixed(1):0} 度｜電費 ${money(c.fuel)}｜折舊 ${money(c.wear)}｜每公里淨利 ${c.tk>0?money(c.profit/c.tk):'$0'}`;
-  if(!(f.km>0)&&!(f.paid>0)&&String(f.fareOv??'')===''){
-    for(const id of['mProfit','mFare','mReb','mNet','mCost'])$(id).textContent='—';$('mProfit').classList.remove('neg');
-    $('mDetail').textContent='輸入載客里程（或客人實付）開始計算';$('tipHint').textContent='';$('tierTxt').textContent='';$('gapWarn').hidden=true;
-  }
+  $('mDetail').textContent=`總里程 ${c.tk.toFixed(1)} 公里｜耗電約 ${S.kmKwh>0?(c.tk/S.kmKwh).toFixed(1):0} 度｜電費 ${money(c.fuel)}｜折舊 ${money(c.wear)}｜每公里淨利 ${c.tk>0?money(c.profit/c.tk):'$0'}`;
   const o=f.from,d=f.to;$('mapBtn').href=d?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}${o?`&waypoints=${encodeURIComponent(o)}`:''}&travelmode=driving&dir_action=navigate`:'https://www.google.com/maps';$('mapBtn').textContent=o&&d?'開 Google 導航（經上車點）':'開 Google 導航';
 }
 document.querySelectorAll('#v-calc input,#v-calc select').forEach(e=>e.addEventListener('input',update));
