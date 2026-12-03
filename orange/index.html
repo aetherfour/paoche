@@ -178,6 +178,10 @@ pre,.scroll{overflow-x:auto}
 .lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.lrow label{margin-top:0;margin-bottom:6px}.lrow .link.sm{font-size:13px;min-height:32px;padding:2px 0;gap:4px;display:inline-flex;align-items:center;text-decoration:none;color:var(--mute)}
 .editbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 6px;padding:10px 14px;background:var(--soft);border-radius:14px;font-size:14px;font-weight:700}.editbar span{flex:1 1 200px}
 .more summary{list-style:none;gap:6px;white-space:nowrap}.more summary::-webkit-details-marker{display:none}.more .chev{transition:transform .2s;flex:none}.more[open] .chev{transform:rotate(180deg)}
+.bk{padding:10px 0;border-bottom:1px solid var(--line)}.bk:last-child{border-bottom:0}
+.bk-top{display:flex;align-items:center;gap:8px}.bk-dot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.15)}.bk-name{flex:1}.bk-top b{font-size:19px}
+.bk-row{display:flex;align-items:center;gap:10px;margin-top:6px}.bk-bar{flex:1;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}.bk-bar i{display:block;height:100%;border-radius:999px}
+.bk-pc{width:3.2em;text-align:right;font-size:13px;color:var(--mute)}
 </style>
 
 
@@ -640,7 +644,7 @@ function renderStats(){
   R.vals=R.units.map(u=>sum(list.filter(t=>t.ts>=u.s&&t.ts<u.e)).profit);
   draw();
   const p=[['回金給平台',s.reb,'var(--ink)'],['電費',s.fuel,'#5e5e5e'],['折舊保養',s.wear,'#a8a8a8'],['過路／其他',s.toll,'#f2c2ad'],['淨利',s.profit,'var(--or)']];
-  $('breakdown').innerHTML=s.fare?p.map(x=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:8px 0"><span>${x[0]}</span><span style="background:var(--soft);border:1.5px solid var(--line);height:18px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0,x[1]/s.fare*100).toFixed(1)}%;background:${x[2]}"></i></span><span class="num" style="text-align:right">${money(x[1])} <small style="color:var(--mute)">${Math.round(x[1]/s.fare*100)}%</small></span></div>`).join(''):'<div class="empty">這段期間還沒有紀錄</div>';
+  $('breakdown').innerHTML=s.fare?p.map(x=>{const pc=Math.max(0,x[1]/s.fare*100);return `<div class="bk"><div class="bk-top"><span class="bk-dot" style="background:${x[2]}"></span><span class="bk-name">${x[0]}</span><b class="num">${money(x[1])}</b></div><div class="bk-row"><span class="bk-bar"><i style="width:${pc.toFixed(1)}%;background:${x[2]}"></i></span><span class="bk-pc">${Math.round(pc)}%</span></div></div>`}).join(''):'<div class="empty">這段期間還沒有紀錄</div>';
 }
 
 let hmSel=null;
