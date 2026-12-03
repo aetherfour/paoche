@@ -171,6 +171,7 @@ pre,.scroll{overflow-x:auto}
 }
 .lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.lrow label{margin-top:0;margin-bottom:6px}.lrow .link.sm{font-size:13px;min-height:32px;padding:2px 0;gap:4px;display:inline-flex;align-items:center;text-decoration:none;color:var(--mute)}
 .editbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 6px;padding:10px 14px;background:var(--soft);border-radius:14px;font-size:14px;font-weight:700}.editbar span{flex:1 1 200px}
+.more summary{list-style:none;gap:6px;white-space:nowrap}.more summary::-webkit-details-marker{display:none}.more .chev{transition:transform .2s;flex:none}.more[open] .chev{transform:rotate(180deg)}
 </style>
 
 
@@ -202,7 +203,7 @@ pre,.scroll{overflow-x:auto}
       <p class="hint" id="rebBox"><span id="tierTxt"></span>　<a href="#settings">改級距</a></p>
       <p class="warn" id="gapWarn" hidden></p>
       <details class="more">
-        <summary>更多欄位（空車里程、過路費、加價、時間、備註）</summary>
+        <summary><span>更多欄位</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
         <div class="row">
           <div><label for="emptyKm">空車接客里程（公里）</label><input id="emptyKm" type="number" inputmode="decimal" min="0" step="0.1"></div>
           <div><label for="extra">加價（行李、夜間等）</label><input id="extra" type="number" inputmode="numeric" placeholder="0"></div>
@@ -292,7 +293,7 @@ pre,.scroll{overflow-x:auto}
   <div id="logList"></div>
   <div class="card" style="margin-top:24px"><h2>上下線打卡</h2>
     <div id="shiftList"></div>
-    <details class="more"><summary>忘記打卡？手動補一段</summary>
+    <details class="more"><summary><span>忘記打卡？手動補一段</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="row"><div><label for="shA">上線時間</label><input id="shA" type="datetime-local"></div><div><label for="shB">下線時間</label><input id="shB" type="datetime-local"></div></div>
       <div class="acts"><button id="shAdd" type="button">補上這段</button></div>
     </details>
