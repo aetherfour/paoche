@@ -633,7 +633,7 @@ function renderStats(){
   const diff=period==='month'||isC?'':(pr.c?` <small>${s.profit>=pr.profit?'▲':'▼'} ${money(Math.abs(s.profit-pr.profit))} 比上期</small>`:'');
   let hrs=hoursIn(R.a,R.b),est=false;if(!hrs&&list.length){hrs=estHours(list);est=true}
   $('kpis').innerHTML=[
-    ['hero',isC?'區間淨利':(offset===0?{day:'今日',week:'本週',month:'本月'}:{day:'這天',week:'這週',month:'這個月'})[period]+'淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','實拿（扣回金）',money(s.fare-s.reb)+` <small>客人付 ${money(s.fare)}</small>`],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
+    ['hero',isC?'區間淨利':(offset===0?{day:'今日',week:'本週',month:'本月'}:{day:'這天',week:'這週',month:'這個月'})[period]+'淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','實拿（扣回金）',money(s.fare-s.reb)],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
     ['','行車成本',money(s.cost)],['','平均每單淨利',s.c?money(s.profit/s.c):'$0']
   ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
   $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
