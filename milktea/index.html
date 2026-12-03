@@ -215,9 +215,9 @@ pre,.scroll{overflow-x:auto}
         <div class="band"><div class="lab">此單淨利</div><div class="big num" id="mProfit">$0</div></div>
         <div class="mbody">
         <div class="mrows">
-          <div><span class="lab">總收入</span><b class="num" id="mFare">$0</b></div>
+          <div><span class="lab">總收入（已扣回金）</span><b class="num" id="mFare">$0</b></div>
           <div><span class="lab">回給平台</span><b class="num" id="mReb">$0</b></div>
-          <div><span class="lab">此單實收</span><b class="num" id="mNet">$0</b></div>
+          <div><span class="lab">客人付款</span><b class="num" id="mNet">$0</b></div>
           <div><span class="lab">行車成本</span><b class="num" id="mCost">$0</b></div>
         </div>
         <div class="dist" id="mDetail"></div>
@@ -297,7 +297,7 @@ pre,.scroll{overflow-x:auto}
       <div class="row"><div><label for="sWait">等待費（元／分鐘）</label><input id="sWait" type="number" min="0" step="0.5"></div><div><label for="sMin">最低車資（元）</label><input id="sMin" type="number" min="0"></div></div>
       <h2 style="margin-top:20px">回金給平台</h2>
       <label class="tog"><input type="checkbox" id="sRebOn"> 新的一單預設要回金</label>
-      <label class="tog"><input type="checkbox" id="sTipReb"> 小費也要算進回金</label>
+      <p class="hint">回金照車資計算（含等待費、加價），小費不用回金。</p>
       <label>回金級距：車資「超過」門檻，整單套用該比例</label>
       <div class="row" style="font-size:13px;color:var(--mute)"><div>超過（元）</div><div>回金（%）</div></div>
       <div id="tierRows"></div>
@@ -351,7 +351,7 @@ const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('zh-TW');
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let shifts=LS.get('drv_sh',[]),shiftCol=null;
-S={...DEF,...LS.get('drv_s',{})};for(const k of['fuel','kmL','rebMode','rebVal'])delete S[k];S.round=1;
+S={...DEF,...LS.get('drv_s',{})};S.tipReb=false;for(const k of['fuel','kmL','rebMode','rebVal'])delete S[k];S.round=1;
 const tierRate=f=>{let r=0;for(const[t,p]of[...S.tiers].sort((a,b)=>a[0]-b[0]))if(t>0&&f>t)r=p;return r};trips=LS.get('drv_t',[]);
 
 function calc(i){
@@ -359,7 +359,7 @@ function calc(i){
   let auto=Math.max(S.min,Math.round(raw/r)*r);
   const fare=(i.fareOv!==''&&i.fareOv!=null?n(i.fareOv):auto)+i.extra;
   const paid=i.paid>0?i.paid:fare,tip=paid-fare;
-  const base=S.tipReb?paid:fare;
+  const base=fare;
   const rate=tierRate(base),reb=i.rebOn?base*rate/100:0;
   const tk=i.km+i.emptyKm,fuel=tk*elecPerKm(S),wear=tk*S.wear;
   const cost=fuel+wear+i.toll+i.other;
@@ -376,9 +376,9 @@ function update(){
   {const g=f.rebOn?gapOf(c.base):null;$('gapWarn').hidden=!g;if(g)$('gapWarn').textContent=`回金斷層：車資 ${money(c.base)} 回 ${g.r}% 後實收 ${money(c.base*(1-g.r/100))}，比車資 ${money(g.th)} 時（實收 ${money(g.keep)}）還少 ${money(g.loss)}。車資要到 ${money(Math.ceil(g.end))} 以上才划算。`}
   $('tierTxt').textContent=c.rate?`${money(c.base)} → 回 ${c.rate}%，${money(c.reb)}`:`${money(c.base)} → 未達級距，免回金`;
   $('fare').placeholder='自動：'+money(c.auto);
-  $('tipHint').textContent=`應收 ${money(c.fare)}`+`（${f.km>0&&c.bk!==f.km?`里程 ${f.km} 公里進位為 ${c.bk} 公里`:`計費 ${c.bk} 公里`}${c.waitFee?`，含等待費 ${money(c.waitFee)}`:''}）`+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金以 ${S.tipReb?'含小費總額':'應收車資（不含小費）'}計算。`;
+  $('tipHint').textContent=`應收 ${money(c.fare)}`+`（${f.km>0&&c.bk!==f.km?`里程 ${f.km} 公里進位為 ${c.bk} 公里`:`計費 ${c.bk} 公里`}${c.waitFee?`，含等待費 ${money(c.waitFee)}`:''}）`+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金照車資計算（含等待費），小費不回金。`;
   $('mProfit').textContent=money(c.profit);$('mProfit').classList.toggle('neg',c.profit<0);
-  $('mFare').textContent=money(c.paid);$('mReb').textContent=money(c.reb);$('mNet').textContent=money(c.net);$('mCost').textContent=money(c.cost);
+  $('mFare').textContent=money(c.net);$('mReb').textContent=money(c.reb);$('mNet').textContent=money(c.paid);$('mCost').textContent=money(c.cost);
   const parts=[[c.reb,'#111'],[c.fuel,'#5e5e5e'],[c.wear,'#a8a8a8'],[f.toll+f.other,'#f2c2ad'],[Math.max(0,c.profit),'#fff']],tot=parts.reduce((a,p)=>a+p[0],0)||1;
   if($('mSplit'))$('mSplit').innerHTML=parts.map(p=>`<i style="width:${(p[0]/tot*100).toFixed(2)}%;background:${p[1]}"></i>`).join('');
   $('mDetail').textContent=`總里程 ${+c.tk.toFixed(1)} 公里（載客 ${+f.km.toFixed(1)}＋空車 ${+f.emptyKm.toFixed(1)}）｜耗電約 ${S.kmKwh>0?(c.tk/S.kmKwh).toFixed(1):0} 度｜電費 ${money(c.fuel)}｜折舊 ${money(c.wear)}｜每公里淨利 ${c.tk>0?money(c.profit/c.tk):'$0'}`;
@@ -614,7 +614,7 @@ function renderStats(){
     ['','行車成本',money(s.cost)],['','平均每單淨利',s.c?money(s.profit/s.c):'$0']
   ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
   $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
-  {const base=t=>S.tipReb?(t.total??t.fare):t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
+  {const base=t=>t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
    $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在斷層區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在斷層區。</p>`)+`<p class="hint">斷層區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有斷層'}。以現在設定的級距計算。</p>`}
   $('chartTitle').textContent=period==='day'?'每小時淨利':R.monthly?'每月淨利':'每日淨利';
   renderLen(list);
@@ -691,7 +691,7 @@ function renderLog(){
   const list=[...trips].filter(t=>!q||[t.from,t.to,t.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
   if(!list.length){$('logList').innerHTML=`<div class="empty">${trips.length?'找不到符合的紀錄':'還沒有紀錄。到「算一單」算完按「記錄這一單」就會出現在這裡。'}</div>`;return}
   const groups={};for(const t of list){const d=new Date(t.ts),k=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;(groups[k]=groups[k]||[]).push(t)}
-  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span><small style="font-weight:500;font-size:12px;opacity:.75">總收入 </small><span class="num pos">${money(s.fare)}</span></span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money(t.total??t.fare)}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-edit="${esc(t.id)}" type="button">編輯</button> <button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span><small style="font-weight:500;font-size:12px;opacity:.75">總收入 </small><span class="num pos">${money(s.fare-s.reb)}</span></span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money((t.total??t.fare)-(t.reb||0))}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-edit="${esc(t.id)}" type="button">編輯</button> <button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
 }
 $('logList').addEventListener('click',e=>{const ed=e.target.closest('[data-edit]');if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest('[data-del]');if(b)delTrip(b.dataset.del)});
 function startEdit(id){const t=trips.find(x=>x.id===id);if(!t)return;resetForm();
@@ -716,10 +716,10 @@ function tierHint(){const t0=S.tiers;S.tiers=readTiers();const zs=gapZones();S.t
 $('tierRows').addEventListener('input',tierHint);
 $('tierRows').addEventListener('click',e=>{const b=e.target.closest('[data-tdel]');if(!b)return;S.tiers=readTiers();S.tiers.splice(+b.dataset.tdel,1);tierRowsHtml()});
 $('tierAdd').onclick=()=>{S.tiers=readTiers();const last=S.tiers[S.tiers.length-1];S.tiers.push(last?[last[0]+300,last[1]+5]:[300,10]);tierRowsHtml()};
-function fillSettings(){tierRowsHtml();$('sApi').value=S.api||'';$('sApiTok').value=S.apiToken||'';for(const[id,k]of Object.entries(SF))$(id).value=S[k];$('sRebOn').checked=S.rebOn;$('sTipReb').checked=S.tipReb;sHint()}
+function fillSettings(){tierRowsHtml();$('sApi').value=S.api||'';$('sApiTok').value=S.apiToken||'';for(const[id,k]of Object.entries(SF))$(id).value=S[k];$('sRebOn').checked=S.rebOn;sHint()}
 function sHint(){const t={home:n($('sHome').value),fast:n($('sFast').value),fastPct:n($('sFastPct').value),kmKwh:n($('sKmKwh').value)},e=elecPerKm(t),w=n($('sWear').value),per=e+w;$('sCalc').textContent=`平均電價 ${kwhPrice(t).toFixed(2)} 元／度。每公里行車成本約 ${per.toFixed(2)} 元（電 ${e.toFixed(2)} ＋ 折舊 ${w.toFixed(2)}）。每公里收 ${n($('sPerKm').value)} 元，扣成本後每公里約賺 ${(n($('sPerKm').value)-per).toFixed(2)} 元（未扣回金）。`}
 document.querySelectorAll('#v-settings input').forEach(e=>e.addEventListener('input',sHint));
-$('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=$('sTipReb').checked;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
+$('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=false;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
 
 function renderAll(){if(typeof renderGoal==='function'&&$('gChart'))try{renderGoal()}catch(e){}renderStats();renderTrend();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
 function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','goal','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));$('shiftbar').hidden=ok!=='calc';if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()});if(ok==='goal')requestAnimationFrame(()=>{renderGoal()})}
