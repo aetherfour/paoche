@@ -1,6 +1,6 @@
 // 跑車，順起來 — service worker
 // 更新網頁內容時，把版本號加 1，司機下次開啟就會拿到新版。
-const VERSION = 'paoche-v33';
+const VERSION = 'paoche-v34';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './milktea/', './milktea/manifest.webmanifest', './milktea/icons/icon-192.png', './milktea/icons/apple-touch-icon.png',
   './warm/', './warm/manifest.webmanifest', './warm/icons/icon-192.png', './warm/icons/apple-touch-icon.png',
