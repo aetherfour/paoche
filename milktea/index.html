@@ -207,7 +207,7 @@ pre,.scroll{overflow-x:auto}
         </div>
         <label for="note">備註</label><input id="note" placeholder="例：平台名稱、乘客叮嚀">
       </details>
-      <div class="savebar"><div class="mini"><small>此單收入</small><b class="num" id="miniProfit">—</b><span id="miniSub"></span></div><button class="pri wide" id="save" type="button">記錄這一單</button></div>
+      <div class="savebar"><div class="mini"><small>此單實拿</small><b class="num" id="miniProfit">—</b><span id="miniSub"></span></div><button class="pri wide" id="save" type="button">記錄這一單</button></div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="reset" type="button">清空重填</button></div>
     </div>
     <div class="meterwrap">
@@ -215,7 +215,7 @@ pre,.scroll{overflow-x:auto}
         <div class="band"><div class="lab">此單淨利</div><div class="big num" id="mProfit">$0</div></div>
         <div class="mbody">
         <div class="mrows">
-          <div><span class="lab">總收入（已扣回金）</span><b class="num" id="mFare">$0</b></div>
+          <div><span class="lab">實拿（扣回金）</span><b class="num" id="mFare">$0</b></div>
           <div><span class="lab">回給平台</span><b class="num" id="mReb">$0</b></div>
           <div><span class="lab">客人付款</span><b class="num" id="mNet">$0</b></div>
           <div><span class="lab">行車成本</span><b class="num" id="mCost">$0</b></div>
@@ -610,7 +610,7 @@ function renderStats(){
   const diff=period==='month'||isC?'':(pr.c?` <small>${s.profit>=pr.profit?'▲':'▼'} ${money(Math.abs(s.profit-pr.profit))} 比上期</small>`:'');
   let hrs=hoursIn(R.a,R.b),est=false;if(!hrs&&list.length){hrs=estHours(list);est=true}
   $('kpis').innerHTML=[
-    ['hero',isC?'區間淨利':(offset===0?{day:'今日',week:'本週',month:'本月'}:{day:'這天',week:'這週',month:'這個月'})[period]+'淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','總收入',money(s.fare)+(s.tip?` <small>含小費 ${money(s.tip)}</small>`:'')],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
+    ['hero',isC?'區間淨利':(offset===0?{day:'今日',week:'本週',month:'本月'}:{day:'這天',week:'這週',month:'這個月'})[period]+'淨利',money(s.profit)+diff],['','時薪',hrs>0?money(s.profit/hrs)+(est?' <small>估</small>':''):'—'],['','單數',s.c+' 單'],['','上線時數',hrs>0?hrs.toFixed(1)+' 小時'+(est?' <small>估</small>':''):'—'],['','客人付款',money(s.fare)+(s.tip?` <small>含小費 ${money(s.tip)}</small>`:'')],['','回金給平台',`<span class="bl">${money(s.reb)}</span>`],
     ['','行車成本',money(s.cost)],['','平均每單淨利',s.c?money(s.profit/s.c):'$0']
   ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
   $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
@@ -691,7 +691,7 @@ function renderLog(){
   const list=[...trips].filter(t=>!q||[t.from,t.to,t.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
   if(!list.length){$('logList').innerHTML=`<div class="empty">${trips.length?'找不到符合的紀錄':'還沒有紀錄。到「算一單」算完按「記錄這一單」就會出現在這裡。'}</div>`;return}
   const groups={};for(const t of list){const d=new Date(t.ts),k=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;(groups[k]=groups[k]||[]).push(t)}
-  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span><small style="font-weight:500;font-size:12px;opacity:.75">總收入 </small><span class="num pos">${money(s.fare-s.reb)}</span></span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money((t.total??t.fare)-(t.reb||0))}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-edit="${esc(t.id)}" type="button">編輯</button> <button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span><small style="font-weight:500;font-size:12px;opacity:.75">實拿合計 </small><span class="num pos">${money(s.fare-s.reb)}</span></span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">客人付款</th><th class="r">回金</th><th class="r">實拿</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money(t.total??t.fare)}${t.tip>0?`<br><small style="color:var(--mute)">含小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num"><b>${money((t.total??t.fare)-(t.reb||0))}</b></td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-edit="${esc(t.id)}" type="button">編輯</button> <button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
 }
 $('logList').addEventListener('click',e=>{const ed=e.target.closest('[data-edit]');if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest('[data-del]');if(b)delTrip(b.dataset.del)});
 function startEdit(id){const t=trips.find(x=>x.id===id);if(!t)return;resetForm();
