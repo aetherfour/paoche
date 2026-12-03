@@ -39,7 +39,7 @@ nav a.on{background:var(--ink);color:var(--teal);font-weight:700}
 main{max-width:1180px;margin:auto;padding:22px max(4vw,16px) 70px}
 .view{display:none}.view.on{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.meterwrap{order:-1}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:861px){.meterwrap{position:sticky;top:76px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 8px 24px var(--sh)}
 h2{font-size:18px;margin:0 0 12px;font-weight:700}
@@ -90,7 +90,7 @@ button:disabled{opacity:.4}
 [data-photo]{margin-bottom:6px}[data-photo] .pri{width:100%}
 .navrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.navrow .btn{flex:1 1 180px}
 .src{white-space:nowrap;margin-left:6px;font-size:12px;background:var(--ink);color:var(--teal);padding:1px 8px;border-radius:999px}.src:empty{display:none}
-@media(max-width:860px){#save{position:sticky;bottom:14px;z-index:4;box-shadow:0 10px 24px rgba(28,26,24,.25)}}
+
 .link{background:none;border:0;padding:6px 0;min-height:36px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-weight:500;font-size:15px}
 .link:active{transform:none}
 .more{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
@@ -149,6 +149,16 @@ pre,.scroll{overflow-x:auto}
 .gbar b{position:absolute;top:-6px;width:3px;height:28px;margin-left:-1px;border-radius:2px;background:var(--ink)}
 .gline{font-weight:500;margin:10px 0 14px;line-height:1.6}
 .gk.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.savebar{margin-top:20px}.savebar .mini{display:none}
+@media(max-width:860px){
+  .savebar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+  .savebar .mini{display:block;flex:1 1 auto;min-width:0;line-height:1.2}
+  .savebar .mini small{display:block;font-size:12px;color:var(--mute)}
+  .savebar .mini b{display:block;font-size:26px;color:var(--or)}
+  .savebar .mini b.neg{color:var(--mute)}
+  .savebar .mini span{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .savebar .wide{width:auto;flex:none;margin:0;min-height:50px;padding:10px 20px;font-size:16px}
+}
 </style>
 
 
@@ -195,7 +205,7 @@ pre,.scroll{overflow-x:auto}
         </div>
         <label for="note">備註</label><input id="note" placeholder="例：平台名稱、乘客叮嚀">
       </details>
-      <button class="pri wide" id="save" type="button">記錄這一單</button>
+      <div class="savebar"><div class="mini"><small>此單淨利</small><b class="num" id="miniProfit">—</b><span id="miniSub"></span></div><button class="pri wide" id="save" type="button">記錄這一單</button></div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="reset" type="button">清空重填</button></div>
     </div>
     <div class="meterwrap">
@@ -368,6 +378,7 @@ function update(){
     for(const id of['mProfit','mFare','mReb','mNet','mCost'])$(id).textContent='—';$('mProfit').classList.remove('neg');
     $('mDetail').textContent='輸入載客里程（或客人實付）開始計算';$('tipHint').textContent='';$('tierTxt').textContent='';$('gapWarn').hidden=true;
   }
+  $('miniProfit').textContent=$('mProfit').textContent;$('miniProfit').classList.toggle('neg',$('mProfit').classList.contains('neg'));$('miniSub').textContent=$('mProfit').textContent==='—'?'輸入里程開始計算':`收 ${$('mFare').textContent}｜回 ${$('mReb').textContent}｜成本 ${$('mCost').textContent}`;
   const o=f.from,d=f.to;$('mapBtn').href=d?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}${o?`&waypoints=${encodeURIComponent(o)}`:''}&travelmode=driving&dir_action=navigate`:'https://www.google.com/maps';$('mapBtn').textContent=o&&d?'開 Google 導航（經上車點）':'開 Google 導航';
 }
 document.querySelectorAll('#v-calc input,#v-calc select').forEach(e=>e.addEventListener('input',update));
