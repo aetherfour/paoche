@@ -264,12 +264,13 @@ pre,.scroll{overflow-x:auto}
     <div class="card">
       <h2>設定這個月的目標</h2>
       <label for="gType">目標項目</label><select id="gType"><option value="rev">營收（總收入）</option><option value="profit">淨利</option></select>
-      <label for="gAmt">目標金額（元）</label><input id="gAmt" type="number" inputmode="numeric" min="0" placeholder="例如 80000">
+      <div class="row"><div><label for="gAmt">目標金額（元）</label><input id="gAmt" type="number" inputmode="numeric" min="0" placeholder="例如 80000"></div><div><label for="gDays">預計出車天數</label><input id="gDays" type="number" inputmode="numeric" min="1" max="31" placeholder="例如 22"></div></div>
+      <p class="hint">填了出車天數，進度會照「每個出車日要做多少」來算；有跑單的日子才算出車。沒填就照整個月的天數平均。</p>
       <div class="acts"><button class="pri" id="gSave" type="button">儲存目標</button><button id="gCopy" type="button">沿用上個月目標</button></div>
       <p class="hint" id="gMsg"></p>
     </div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>累積進度</h2><p class="hint" style="margin-top:-6px">實線＝實際累積，虛線＝照目標每天該有的進度</p><div class="fig sm"><svg id="gChart" role="img" aria-label="當月累積進度"></svg></div></div>
+  <div class="card" style="margin-top:16px"><h2>累積進度</h2><p class="hint" style="margin-top:-6px" id="gChartNote">實線＝實際累積，虛線＝照目標該有的進度（有填出車天數時，橫軸是第幾個出車日）</p><div class="fig sm"><svg id="gChart" role="img" aria-label="當月累積進度"></svg></div></div>
 </section>
 
 <section class="view" id="v-log">
@@ -515,40 +516,45 @@ function gMonth(){const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth
 const gKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 function renderGoal(){
   const m=gMonth(),key=gKey(m),a=+m,e=new Date(m);e.setMonth(e.getMonth()+1);const b=+e,days=Math.round((b-a)/864e5);
-  const g=goals[key]||null,type=g?g.type:($('gType').value||'rev'),tgt=g?n(g.amt):0;
+  const g=goals[key]||null,type=g?g.type:($('gType').value||'rev'),tgt=g?n(g.amt):0,wd=g&&n(g.days)>0?Math.min(31,Math.round(n(g.days))):0;
   const now=new Date(),cur=now>=m&&now<e,past=now>=e;
-  const elapsed=cur?now.getDate():past?days:0,remain=cur?days-now.getDate()+1:past?0:days;
   const val=t=>type==='profit'?t.profit:(t.total??t.fare);
   const L=trips.filter(t=>t.ts>=a&&t.ts<b),got=L.reduce((v,t)=>v+val(t),0);
-  const daily=Array.from({length:days},()=>0);for(const t of L)daily[new Date(t.ts).getDate()-1]+=val(t);
-  const tname=type==='profit'?'淨利':'營收';
+  const daily=Array.from({length:days},()=>0),has=Array.from({length:days},()=>false);for(const t of L){const i=new Date(t.ts).getDate()-1;daily[i]+=val(t);has[i]=true}
+  const worked=has.filter(Boolean).length,tname=type==='profit'?'淨利':'營收';
   $('gTitle').textContent=`${m.getFullYear()} 年 ${m.getMonth()+1} 月`;$('gNext').disabled=gOff>=1;
   $('gLab').textContent=`${cur?'本月':past?'這個月':'下個月'}${tname}目標達成率`;
-  if(document.activeElement!==$('gAmt'))$('gAmt').value=g?g.amt:'';if(g)$('gType').value=g.type;
-  const pct=tgt>0?got/tgt:0,expect=tgt*elapsed/days,proj=elapsed>0?got/elapsed*days:0,need=remain>0?Math.max(0,tgt-got)/remain:0,diff=got-expect;
+  if(document.activeElement!==$('gAmt'))$('gAmt').value=g?g.amt:'';if(document.activeElement!==$('gDays'))$('gDays').value=wd||'';if(g)$('gType').value=g.type;
+  let total,done,remain,unit;
+  if(wd){total=wd;done=Math.min(worked,wd);remain=past?0:Math.max(0,wd-worked);unit='出車日'}
+  else{total=days;done=cur?now.getDate():past?days:0;remain=cur?days-now.getDate()+1:past?0:days;unit='天'}
+  const per=tgt>0?tgt/total:0,pct=tgt>0?got/tgt:0,expect=Math.min(tgt,per*done),proj=done>0?got/(wd?worked:done)*total:0,need=remain>0?Math.max(0,tgt-got)/remain:0,diff=got-expect;
   $('gPct').textContent=tgt>0?Math.round(pct*100)+'%':'—';
-  $('gFill').style.width=Math.min(100,pct*100).toFixed(1)+'%';$('gPace').style.left=(tgt>0?Math.min(100,elapsed/days*100):0).toFixed(1)+'%';$('gPace').hidden=!(tgt>0&&cur);
-  if(!tgt){$('gLine').textContent=`還沒設定這個月的目標。填上目標金額、按「儲存目標」就會開始追蹤。目前${tname} ${money(got)}。`}
-  else if(past){$('gLine').textContent=pct>=1?`這個月達標了！${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`這個月${tname} ${money(got)}，離目標還差 ${money(tgt-got)}。`}
-  else if(!cur){$('gLine').textContent=`下個月目標 ${money(tgt)}，平均每天要做到 ${money(tgt/days)}。`}
-  else $('gLine').textContent=pct>=1?`已經達標！目前${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`已過 ${elapsed}／${days} 天。照目標今天應該到 ${money(expect)}，目前${diff>=0?'領先':'落後'} ${money(Math.abs(diff))}。`;
-  const K=tgt>0?[['已達成',money(got)],['目標',money(tgt)],[cur?'照進度今天應達':'照進度應達',money(cur?expect:past?tgt:0)],[cur?'照目前速度預估月底':past?'月底結果':'預估月底',cur?money(proj):past?money(got):'—'],['還差',money(Math.max(0,tgt-got))],[cur?`剩 ${remain} 天，每天還要`:'每天平均要',cur?money(need):past?'—':money(tgt/days)]]:[['目前'+tname,money(got)],['已過天數',`${elapsed}／${days} 天`]];
+  $('gFill').style.width=Math.min(100,pct*100).toFixed(1)+'%';$('gPace').style.left=(tgt>0?Math.min(100,done/total*100):0).toFixed(1)+'%';$('gPace').hidden=!(tgt>0&&cur);
+  const prog=wd?`已出車 ${worked}／${wd} 天`:`已過 ${done}／${days} 天`;
+  if(!tgt){$('gLine').textContent=`還沒設定這個月的目標。填上目標金額${wd?'':'和出車天數'}、按「儲存目標」就會開始追蹤。目前${tname} ${money(got)}${worked?`，已出車 ${worked} 天`:''}。`}
+  else if(past){$('gLine').textContent=(pct>=1?`這個月達標了！${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`這個月${tname} ${money(got)}，離目標還差 ${money(tgt-got)}。`)+(wd?` 共出車 ${worked} 天（預計 ${wd} 天）。`:'')}
+  else if(!cur){$('gLine').textContent=`下個月目標 ${money(tgt)}，${wd?`預計出車 ${wd} 天，每個出車日要做到`:'平均每天要做到'} ${money(per)}。`}
+  else $('gLine').textContent=pct>=1?`已經達標！目前${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`${prog}。照目標${wd?'這幾個出車日':'今天'}應該到 ${money(expect)}，目前${diff>=0?'領先':'落後'} ${money(Math.abs(diff))}。`+(wd&&worked>wd?' 出車天數已超過預計。':'');
+  const K=tgt>0?[['已達成',money(got)],['目標',money(tgt)],[wd?'每個出車日目標':'每天平均目標',money(per)],[cur?'照進度應達':past?'照進度應達':'照進度應達',money(cur?expect:past?tgt:0)],[cur?'照速度預估月底':past?'月底結果':'預估月底',cur?money(proj):past?money(got):'—'],[cur?`每天還要（剩 ${remain} 天）`:'每天要',cur?(remain?money(need):'—'):past?'—':money(per)]]:[['目前'+tname,money(got)],['已出車天數',`${worked} 天`]];
   $('gKpis').innerHTML=K.map(k=>`<div class="kpi"><small>${k[0]}</small><b class="num">${k[1]}</b></div>`).join('');
-  GD={days,daily,tgt,elapsed,cur,past};drawGoal();
+  GD={days,daily,has,tgt,wd,done,cur,past,total};drawGoal();
 }
-function drawGoal(){if(!GD)return;const W=gsvg.clientWidth,H=gsvg.clientHeight;if(!W)return;const{days,daily,tgt,elapsed}=GD;
-  const cum=[];let c=0;for(let i=0;i<days;i++){c+=daily[i];cum.push(c)}const upto=elapsed||0,mx=Math.max(1,tgt,...cum.slice(0,upto));
-  const pl=W<520?8:56,pr=10,pt=12,pb=24,cw=W-pl-pr,ch=H-pt-pb,x=i=>pl+(i+1)/days*cw,y=v=>pt+(1-v/mx)*ch;
+function drawGoal(){if(!GD)return;const W=gsvg.clientWidth,H=gsvg.clientHeight;if(!W)return;const{days,daily,has,tgt,wd,done,total}=GD;
+  let pts=[],c=0;
+  if(wd){for(let i=0;i<days;i++)if(has[i]){c+=daily[i];pts.push(c)}}else{for(let i=0;i<done;i++){c+=daily[i];pts.push(c)}}
+  const N=Math.max(total,pts.length),mx=Math.max(1,tgt,...pts);
+  const pl=W<520?8:56,pr=10,pt=12,pb=24,cw=W-pl-pr,ch=H-pt-pb,x=i=>pl+i/N*cw,y=v=>pt+(1-v/mx)*ch;
   let g='';if(W>=520){g+=`<text x="${pl-6}" y="${pt+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(money(mx))}</text>`}
   g+=`<line x1="${pl}" x2="${W-pr}" y1="${pt+ch}" y2="${pt+ch}" stroke="var(--mute)"/>`;
-  if(tgt>0)g+=`<line x1="${pl}" y1="${y(0)}" x2="${x(days-1)}" y2="${y(tgt)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><line x1="${pl}" x2="${W-pr}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--line)"/>`;
-  if(upto>0){let d=`M${pl},${y(0)}`;for(let i=0;i<upto;i++)d+=`L${x(i).toFixed(1)},${y(cum[i]).toFixed(1)}`;g+=`<path d="${d}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(upto-1)}" cy="${y(cum[upto-1])}" r="5" fill="var(--or)"/>`}
-  for(const i of [0,Math.floor(days/2)-1,days-1])g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${i+1}日</text>`;
+  if(tgt>0)g+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(total)}" y2="${y(tgt)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><line x1="${pl}" x2="${W-pr}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--line)"/>`;
+  if(pts.length){let d=`M${x(0)},${y(0)}`;pts.forEach((v,i)=>d+=`L${x(i+1).toFixed(1)},${y(v).toFixed(1)}`);g+=`<path d="${d}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(pts.length)}" cy="${y(pts[pts.length-1])}" r="5" fill="var(--or)"/>`}
+  const lab=i=>wd?`第${i}天`:`${i}日`;for(const i of [1,Math.round(N/2),N])g+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===N?'end':'middle'}" font-size="12" fill="var(--mute)">${lab(i)}</text>`;
   gsvg.innerHTML=g}
 const gro=new ResizeObserver(drawGoal);gro.observe(gsvg);
 $('gPrev').onclick=()=>{gOff--;renderGoal()};$('gNext').onclick=()=>{if(gOff<1){gOff++;renderGoal()}};
 $('gType').addEventListener('change',()=>{const k=gKey(gMonth());if(goals[k]){goals[k].type=$('gType').value;LS.set('drv_goals',goals)}renderGoal()});
-$('gSave').onclick=()=>{const k=gKey(gMonth()),v=n($('gAmt').value);if(v>0){goals[k]={amt:Math.round(v),type:$('gType').value};$('gMsg').textContent='已儲存這個月的目標。'}else{delete goals[k];$('gMsg').textContent='已清除這個月的目標。'}LS.set('drv_goals',goals);renderGoal()};
+$('gSave').onclick=()=>{const k=gKey(gMonth()),v=n($('gAmt').value),dd=Math.round(n($('gDays').value));if(dd>31){$('gMsg').textContent='出車天數最多 31 天。';return}if(v>0){goals[k]={amt:Math.round(v),type:$('gType').value,days:dd>0?dd:0};$('gMsg').textContent='已儲存這個月的目標。'}else{delete goals[k];$('gMsg').textContent='已清除這個月的目標。'}LS.set('drv_goals',goals);renderGoal()};
 $('gCopy').onclick=()=>{const p=gMonth();p.setMonth(p.getMonth()-1);const pg=goals[gKey(p)];if(!pg){$('gMsg').textContent='上個月沒有設定目標。';return}goals[gKey(gMonth())]={...pg};LS.set('drv_goals',goals);$('gMsg').textContent=`已沿用上個月的目標 ${money(pg.amt)}。`;renderGoal()};
 // ---- 成效 ----
 let period='week',offset=0;
