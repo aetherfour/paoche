@@ -142,6 +142,13 @@ td.r,th.r{text-align:right}td.num{font-size:16px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){nav a{padding:6px 8px;font-size:14px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
 .shiftbar button{white-space:nowrap;flex:none}#shiftTxt{font-size:14px;line-height:1.5}
+.goalcard .glab{font-size:14px;color:var(--mute);font-weight:500}
+.gbig{font-size:clamp(52px,10vw,86px);line-height:1;color:var(--or);margin:6px 0 2px}
+.gbar{position:relative;height:16px;border-radius:999px;background:var(--soft);margin:14px 0 8px}
+.gbar i{display:block;height:100%;width:0;border-radius:999px;background:var(--or);transition:width .4s}
+.gbar b{position:absolute;top:-6px;width:3px;height:28px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.gline{font-weight:500;margin:10px 0 14px;line-height:1.6}
+.gk.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 
 
@@ -150,7 +157,7 @@ pre,.scroll{overflow-x:auto}
 </head>
 <body>
 <header class="hd"><div class="hdin"><span class="logo" aria-hidden="true">跑</span><h1>跑車，順起來</h1><span class="sync" id="sync">存在本機</span></div></header>
-<nav><a href="#calc" data-v="calc">算一單</a><a href="#stats" data-v="stats">成效分析</a><a href="#log" data-v="log">接單紀錄</a><a href="#settings" data-v="settings">費率設定</a></nav>
+<nav><a href="#calc" data-v="calc">算一單</a><a href="#stats" data-v="stats">成效分析</a><a href="#goal" data-v="goal">目標</a><a href="#log" data-v="log">接單紀錄</a><a href="#settings" data-v="settings">費率設定</a></nav>
 <main>
 <div class="install" id="installBox" hidden><span id="installTxt">把「跑車，順起來」加到主畫面，用起來像 APP，沒網路也能開。</span><button class="pri" id="installBtn" type="button">加到主畫面</button><button class="link" id="installNo" type="button">之後再說</button></div>
 <div class="shiftbar" id="shiftbar"><span id="shiftTxt">目前下線</span><button class="pri" id="shiftBtn" type="button">上線打卡</button></div>
@@ -234,6 +241,27 @@ pre,.scroll{overflow-x:auto}
     <div class="card a-b"><h2>錢去了哪裡</h2><div id="breakdown"></div><p class="hint" id="kmLine"></p></div>
     <div class="card a-g"><h2>回金斷層</h2><div id="gapBox"></div></div>
   </div>
+</section>
+
+<section class="view" id="v-goal">
+  <div class="periods"><div class="pnav"><button id="gPrev" type="button" aria-label="上個月">‹</button><span class="ptitle" id="gTitle"></span><button id="gNext" type="button" aria-label="下個月">›</button></div></div>
+  <div class="grid">
+    <div class="card goalcard">
+      <div class="glab" id="gLab">本月營收目標達成率</div>
+      <div class="gbig num" id="gPct">—</div>
+      <div class="gbar" aria-hidden="true"><i id="gFill"></i><b id="gPace"></b></div>
+      <p class="gline" id="gLine"></p>
+      <div class="kpis gk" id="gKpis"></div>
+    </div>
+    <div class="card">
+      <h2>設定這個月的目標</h2>
+      <label for="gType">目標項目</label><select id="gType"><option value="rev">營收（總收入）</option><option value="profit">淨利</option></select>
+      <label for="gAmt">目標金額（元）</label><input id="gAmt" type="number" inputmode="numeric" min="0" placeholder="例如 80000">
+      <div class="acts"><button class="pri" id="gSave" type="button">儲存目標</button><button id="gCopy" type="button">沿用上個月目標</button></div>
+      <p class="hint" id="gMsg"></p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>累積進度</h2><p class="hint" style="margin-top:-6px">實線＝實際累積，虛線＝照目標每天該有的進度</p><div class="fig sm"><svg id="gChart" role="img" aria-label="當月累積進度"></svg></div></div>
 </section>
 
 <section class="view" id="v-log">
@@ -471,6 +499,49 @@ function estHours(list){const days={};for(const t of list){const k=new Date(t.ts
 // ---- 回金斷層 ----
 function gapZones(){const t=[...S.tiers].filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);let prev=0;return t.map(([th,r])=>{const keep=th*(1-prev/100),z={th,r,prev,keep,end:r<100?keep/(1-r/100):Infinity};prev=r;return z})}
 function gapOf(base){for(const z of gapZones())if(base>z.th&&base<z.end)return{...z,loss:z.keep-base*(1-z.r/100)};return null}
+
+// ---- 目標 ----
+let goals=LS.get('drv_goals',{}),gOff=0,GD=null;
+const gsvg=$('gChart');
+function gMonth(){const d=new Date();d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+gOff);return d}
+const gKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+function renderGoal(){
+  const m=gMonth(),key=gKey(m),a=+m,e=new Date(m);e.setMonth(e.getMonth()+1);const b=+e,days=Math.round((b-a)/864e5);
+  const g=goals[key]||null,type=g?g.type:($('gType').value||'rev'),tgt=g?n(g.amt):0;
+  const now=new Date(),cur=now>=m&&now<e,past=now>=e;
+  const elapsed=cur?now.getDate():past?days:0,remain=cur?days-now.getDate()+1:past?0:days;
+  const val=t=>type==='profit'?t.profit:(t.total??t.fare);
+  const L=trips.filter(t=>t.ts>=a&&t.ts<b),got=L.reduce((v,t)=>v+val(t),0);
+  const daily=Array.from({length:days},()=>0);for(const t of L)daily[new Date(t.ts).getDate()-1]+=val(t);
+  const tname=type==='profit'?'淨利':'營收';
+  $('gTitle').textContent=`${m.getFullYear()} 年 ${m.getMonth()+1} 月`;$('gNext').disabled=gOff>=1;
+  $('gLab').textContent=`${cur?'本月':past?'這個月':'下個月'}${tname}目標達成率`;
+  if(document.activeElement!==$('gAmt'))$('gAmt').value=g?g.amt:'';if(g)$('gType').value=g.type;
+  const pct=tgt>0?got/tgt:0,expect=tgt*elapsed/days,proj=elapsed>0?got/elapsed*days:0,need=remain>0?Math.max(0,tgt-got)/remain:0,diff=got-expect;
+  $('gPct').textContent=tgt>0?Math.round(pct*100)+'%':'—';
+  $('gFill').style.width=Math.min(100,pct*100).toFixed(1)+'%';$('gPace').style.left=(tgt>0?Math.min(100,elapsed/days*100):0).toFixed(1)+'%';$('gPace').hidden=!(tgt>0&&cur);
+  if(!tgt){$('gLine').textContent=`還沒設定這個月的目標。填上目標金額、按「儲存目標」就會開始追蹤。目前${tname} ${money(got)}。`}
+  else if(past){$('gLine').textContent=pct>=1?`這個月達標了！${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`這個月${tname} ${money(got)}，離目標還差 ${money(tgt-got)}。`}
+  else if(!cur){$('gLine').textContent=`下個月目標 ${money(tgt)}，平均每天要做到 ${money(tgt/days)}。`}
+  else $('gLine').textContent=pct>=1?`已經達標！目前${tname} ${money(got)}，超過目標 ${money(got-tgt)}。`:`已過 ${elapsed}／${days} 天。照目標今天應該到 ${money(expect)}，目前${diff>=0?'領先':'落後'} ${money(Math.abs(diff))}。`;
+  const K=tgt>0?[['已達成',money(got)],['目標',money(tgt)],[cur?'照進度今天應達':'照進度應達',money(cur?expect:past?tgt:0)],[cur?'照目前速度預估月底':past?'月底結果':'預估月底',cur?money(proj):past?money(got):'—'],['還差',money(Math.max(0,tgt-got))],[cur?`剩 ${remain} 天，每天還要`:'每天平均要',cur?money(need):past?'—':money(tgt/days)]]:[['目前'+tname,money(got)],['已過天數',`${elapsed}／${days} 天`]];
+  $('gKpis').innerHTML=K.map(k=>`<div class="kpi"><small>${k[0]}</small><b class="num">${k[1]}</b></div>`).join('');
+  GD={days,daily,tgt,elapsed,cur,past};drawGoal();
+}
+function drawGoal(){if(!GD)return;const W=gsvg.clientWidth,H=gsvg.clientHeight;if(!W)return;const{days,daily,tgt,elapsed}=GD;
+  const cum=[];let c=0;for(let i=0;i<days;i++){c+=daily[i];cum.push(c)}const upto=elapsed||0,mx=Math.max(1,tgt,...cum.slice(0,upto));
+  const pl=W<520?8:56,pr=10,pt=12,pb=24,cw=W-pl-pr,ch=H-pt-pb,x=i=>pl+(i+1)/days*cw,y=v=>pt+(1-v/mx)*ch;
+  let g='';if(W>=520){g+=`<text x="${pl-6}" y="${pt+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(money(mx))}</text>`}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${pt+ch}" y2="${pt+ch}" stroke="var(--mute)"/>`;
+  if(tgt>0)g+=`<line x1="${pl}" y1="${y(0)}" x2="${x(days-1)}" y2="${y(tgt)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><line x1="${pl}" x2="${W-pr}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--line)"/>`;
+  if(upto>0){let d=`M${pl},${y(0)}`;for(let i=0;i<upto;i++)d+=`L${x(i).toFixed(1)},${y(cum[i]).toFixed(1)}`;g+=`<path d="${d}" fill="none" stroke="var(--or)" stroke-width="3" stroke-linejoin="round"/><circle cx="${x(upto-1)}" cy="${y(cum[upto-1])}" r="5" fill="var(--or)"/>`}
+  for(const i of [0,Math.floor(days/2)-1,days-1])g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${i+1}日</text>`;
+  gsvg.innerHTML=g}
+const gro=new ResizeObserver(drawGoal);gro.observe(gsvg);
+$('gPrev').onclick=()=>{gOff--;renderGoal()};$('gNext').onclick=()=>{if(gOff<1){gOff++;renderGoal()}};
+$('gType').addEventListener('change',()=>{const k=gKey(gMonth());if(goals[k]){goals[k].type=$('gType').value;LS.set('drv_goals',goals)}renderGoal()});
+$('gSave').onclick=()=>{const k=gKey(gMonth()),v=n($('gAmt').value);if(v>0){goals[k]={amt:Math.round(v),type:$('gType').value};$('gMsg').textContent='已儲存這個月的目標。'}else{delete goals[k];$('gMsg').textContent='已清除這個月的目標。'}LS.set('drv_goals',goals);renderGoal()};
+$('gCopy').onclick=()=>{const p=gMonth();p.setMonth(p.getMonth()-1);const pg=goals[gKey(p)];if(!pg){$('gMsg').textContent='上個月沒有設定目標。';return}goals[gKey(gMonth())]={...pg};LS.set('drv_goals',goals);$('gMsg').textContent=`已沿用上個月的目標 ${money(pg.amt)}。`;renderGoal()};
 // ---- 成效 ----
 let period='week',offset=0;
 function range(){
@@ -600,8 +671,8 @@ function sHint(){const t={home:n($('sHome').value),fast:n($('sFast').value),fast
 document.querySelectorAll('#v-settings input').forEach(e=>e.addEventListener('input',sHint));
 $('sSave').onclick=async()=>{for(const[id,k]of Object.entries(SF))S[k]=n($(id).value);S.rebOn=$('sRebOn').checked;S.api=$('sApi').value.trim();S.apiToken=$('sApiTok').value.trim();$('aiBtn').hidden=!hasApi();S.tipReb=$('sTipReb').checked;S.tiers=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);LS.set('drv_s',S);if(profDoc){try{await profDoc.set({settings:S})}catch(e){}}resetForm();toast('設定已儲存')};
 
-function renderAll(){renderStats();renderTrend();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
-function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));$('shiftbar').hidden=ok!=='calc';if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()})}
+function renderAll(){if(typeof renderGoal==='function'&&$('gChart'))try{renderGoal()}catch(e){}renderStats();renderTrend();renderHeat();renderLog();renderShiftList();renderShift();if($('backupInfo'))backupInfo()}
+function route(){const v=(location.hash||'#calc').slice(1),ok=['calc','stats','goal','log','settings'].includes(v)?v:'calc';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));$('shiftbar').hidden=ok!=='calc';if(ok==='stats')requestAnimationFrame(()=>{draw();drawTrend()});if(ok==='goal')requestAnimationFrame(()=>{renderGoal()})}
 addEventListener('hashchange',route);
 
 {const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
@@ -613,7 +684,7 @@ fillSettings();resetForm();renderAll();route();
 function stamp(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
 function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function backupInfo(){const t=LS.get('drv_bk',0);$('backupInfo').textContent=`目前 ${trips.length} 單、${shifts.length} 段打卡。`+(t?`上次備份：${new Date(t).toLocaleDateString('zh-TW')}。`:'還沒備份過。')}
-function backupText(){const S2={...S};delete S2.apiToken;return JSON.stringify({app:'paoche',v:1,exported:Date.now(),settings:S2,trips,shifts})}
+function backupText(){const S2={...S};delete S2.apiToken;return JSON.stringify({app:'paoche',v:1,exported:Date.now(),settings:S2,trips,shifts,goals})}
 $('bkOut').onclick=()=>{dl('跑車備份-'+stamp()+'.txt',backupText(),'text/plain');LS.set('drv_bk',Date.now());backupInfo();toast('已下載備份檔，請存到雲端硬碟或傳給自己')};
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-import]')){$('bkIn').value='';$('bkIn').click();return}
@@ -630,7 +701,7 @@ $('bkIn').addEventListener('change',async()=>{const f=$('bkIn').files[0];if(!f)r
   const prev={trips,shifts,S:{...S},imp:LS.get('drv_imp',0)};
   trips=j.trips.filter(t=>t&&t.id&&typeof t.ts==='number');shifts=(j.shifts||[]).filter(x=>x&&x.id&&typeof x.start==='number');
   if(j.settings&&typeof j.settings==='object'){S={...DEF,...j.settings,api:S.api,apiToken:S.apiToken};LS.set('drv_s',S);fillSettings();resetForm()}
-  LS.set('drv_t',trips);LS.set('drv_sh',shifts);LS.set('drv_imp',j.exported||Date.now());renderAll();backupInfo();impInfo();
+  if(j.goals&&typeof j.goals==='object'){goals=j.goals;LS.set('drv_goals',goals)}LS.set('drv_t',trips);LS.set('drv_sh',shifts);LS.set('drv_imp',j.exported||Date.now());renderAll();backupInfo();impInfo();
   toast(`已更新為手機資料：${trips.length} 單、${shifts.length} 段打卡`,()=>{trips=prev.trips;shifts=prev.shifts;S=prev.S;LS.set('drv_t',trips);LS.set('drv_sh',shifts);LS.set('drv_s',S);LS.set('drv_imp',prev.imp);fillSettings();resetForm();renderAll();impInfo()})}
   catch(e){toast('這不是「跑車，順起來」的備份檔')}});
 
