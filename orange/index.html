@@ -338,6 +338,10 @@ pre,.scroll{overflow-x:auto}
       <p class="hint" style="margin-top:0">紀錄只存在這支手機。想在電腦看分析，或換手機、清除瀏覽器資料前，按「傳到電腦／分享備份」用 LINE 傳給自己，再到另一台裝置匯入。匯入會以備份檔的資料為準（可按復原）。</p>
       <p class="hint" id="backupInfo"></p>
       <div class="acts"><button class="pri" type="button" data-share>傳到電腦／分享備份</button><button id="bkOut" type="button">下載備份檔</button><button id="bkInBtn" type="button">匯入備份檔</button><input type="file" id="bkIn" accept="application/json,text/plain,.json,.txt" hidden></div>
+      <h2 style="margin-top:24px">重新計算紀錄</h2>
+      <p class="hint" style="margin-top:0">用目前的費率重算舊紀錄（含里程無條件進位、等待費、電價、折舊、回金級距）。有填客人實付的單，實付金額不變，只重新拆分車資和小費；沒填實付的單，收入會改成新算出的車資。</p>
+      <div class="row"><div><label for="rcRange">範圍</label><select id="rcRange"><option value="month">本月</option><option value="last">上個月</option><option value="all">全部紀錄</option></select></div><div style="display:flex;align-items:flex-end"><button class="pri" id="rcGo" type="button" style="width:100%">重新計算</button></div></div>
+      <p class="hint" id="rcMsg"></p>
     </div>
     <div class="card">
       <h2>自動服務（選填）</h2>
@@ -583,6 +587,18 @@ $('gPrev').onclick=()=>{gOff--;renderGoal()};$('gNext').onclick=()=>{if(gOff<1){
 $('gType').addEventListener('change',()=>{const k=gKey(gMonth());if(goals[k]){goals[k].type=$('gType').value;LS.set('drv_goals',goals)}renderGoal()});
 $('gSave').onclick=()=>{const k=gKey(gMonth()),v=n($('gAmt').value),dd=Math.round(n($('gDays').value));if(dd>31){$('gMsg').textContent='出車天數最多 31 天。';return}if(v>0){goals[k]={amt:Math.round(v),type:$('gType').value,days:dd>0?dd:0};$('gMsg').textContent='已儲存這個月的目標。'}else{delete goals[k];$('gMsg').textContent='已清除這個月的目標。'}LS.set('drv_goals',goals);renderGoal()};
 $('gCopy').onclick=()=>{const p=gMonth();p.setMonth(p.getMonth()-1);const pg=goals[gKey(p)];if(!pg){$('gMsg').textContent='上個月沒有設定目標。';return}goals[gKey(gMonth())]={...pg};LS.set('drv_goals',goals);$('gMsg').textContent=`已沿用上個月的目標 ${money(pg.amt)}。`;renderGoal()};
+
+// ---- 一次重新計算 ----
+function recalcTrip(t){if(!(t.km>0))return t;const f={from:t.from||'',to:t.to||'',km:t.km,emptyKm:t.emptyKm??S.empty,toll:t.toll||0,extra:t.extra||0,other:t.other||0,wait:t.wait||0,rebOn:!!t.rebOn,fareOv:'',paid:t.tip>0?(t.total||0):0,note:t.note||''};const c=calc(f);
+  return{...t,emptyKm:f.emptyKm,waitFee:Math.round(c.waitFee),tip:Math.round(c.tip),total:Math.round(c.paid),fare:Math.round(c.fare),reb:Math.round(c.reb),fuel:Math.round(c.fuel),wear:Math.round(c.wear),cost:Math.round(c.cost),profit:Math.round(c.profit)}}
+$('rcGo').onclick=()=>{const r=$('rcRange').value,d=new Date();d.setHours(0,0,0,0);d.setDate(1);let a=0,b=Infinity;
+  if(r==='month'){a=+d;const e=new Date(d);e.setMonth(e.getMonth()+1);b=+e}else if(r==='last'){const s0=new Date(d);s0.setMonth(s0.getMonth()-1);a=+s0;b=+d}
+  const prev=trips.map(t=>({...t}));let n1=0,n0=0,skip=0;
+  trips=trips.map(t=>{if(t.ts<a||t.ts>=b)return t;n0++;if(!(t.km>0)){skip++;return t}const u=recalcTrip(t);if(['fare','total','tip','reb','cost','profit'].some(k=>u[k]!==t[k]))n1++;return u});
+  if(!n0){$('rcMsg').textContent='這個範圍沒有紀錄。';return}
+  LS.set('drv_t',trips);renderAll();const lab={month:'本月',last:'上個月',all:'全部'}[r];
+  $('rcMsg').textContent=`${lab} ${n0} 單中，有 ${n1} 單金額有變動${skip?`，${skip} 單沒有里程所以略過`:''}。`;
+  toast(`已重新計算 ${n1} 單`,()=>{trips=prev;LS.set('drv_t',trips);renderAll();$('rcMsg').textContent='已復原。'})};
 // ---- 成效 ----
 let period='week',offset=0;
 function range(){
