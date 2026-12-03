@@ -205,7 +205,7 @@ pre,.scroll{overflow-x:auto}
         </div>
         <label for="note">備註</label><input id="note" placeholder="例：平台名稱、乘客叮嚀">
       </details>
-      <div class="savebar"><div class="mini"><small>此單淨利</small><b class="num" id="miniProfit">—</b><span id="miniSub"></span></div><button class="pri wide" id="save" type="button">記錄這一單</button></div>
+      <div class="savebar"><div class="mini"><small>此單收入</small><b class="num" id="miniProfit">—</b><span id="miniSub"></span></div><button class="pri wide" id="save" type="button">記錄這一單</button></div>
       <div style="text-align:center;margin-top:6px"><button class="link" id="reset" type="button">清空重填</button></div>
     </div>
     <div class="meterwrap">
@@ -349,7 +349,7 @@ S={...DEF,...LS.get('drv_s',{})};for(const k of['fuel','kmL','rebMode','rebVal']
 const tierRate=f=>{let r=0;for(const[t,p]of[...S.tiers].sort((a,b)=>a[0]-b[0]))if(t>0&&f>t)r=p;return r};trips=LS.get('drv_t',[]);
 
 function calc(i){
-  const waitFee=i.wait*S.waitRate,raw=S.base+S.perKm*i.km+waitFee,r=Number(S.round)||1;
+  const bk=i.km>0?Math.ceil(i.km-1e-9):0,waitFee=i.wait*S.waitRate,raw=S.base+S.perKm*bk+waitFee,r=Number(S.round)||1;
   let auto=Math.max(S.min,Math.round(raw/r)*r);
   const fare=(i.fareOv!==''&&i.fareOv!=null?n(i.fareOv):auto)+i.extra;
   const paid=i.paid>0?i.paid:fare,tip=paid-fare;
@@ -357,7 +357,7 @@ function calc(i){
   const rate=tierRate(base),reb=i.rebOn?base*rate/100:0;
   const tk=i.km+i.emptyKm,fuel=tk*elecPerKm(S),wear=tk*S.wear;
   const cost=fuel+wear+i.toll+i.other;
-  return{auto,waitFee,fare,paid,tip,base,rate,reb,fuel,wear,cost,net:paid-reb,profit:paid-reb-cost,tk};
+  return{bk,auto,waitFee,fare,paid,tip,base,rate,reb,fuel,wear,cost,net:paid-reb,profit:paid-reb-cost,tk};
 }
 function readForm(){return{from:$('from').value.trim(),to:$('to').value.trim(),km:n($('km').value),emptyKm:$('emptyKm').value===''?S.empty:n($('emptyKm').value),wait:n($('wait').value),paid:n($('paid').value),toll:n($('toll').value),extra:n($('extra').value),other:n($('other').value),rebOn:$('rebOn').checked,fareOv:$('fare').value,note:$('note').value.trim()}}
 function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
@@ -368,7 +368,7 @@ function update(){
   {const g=f.rebOn?gapOf(c.base):null;$('gapWarn').hidden=!g;if(g)$('gapWarn').textContent=`回金斷層：車資 ${money(c.base)} 回 ${g.r}% 後實收 ${money(c.base*(1-g.r/100))}，比車資 ${money(g.th)} 時（實收 ${money(g.keep)}）還少 ${money(g.loss)}。車資要到 ${money(Math.ceil(g.end))} 以上才划算。`}
   $('tierTxt').textContent=c.rate?`${money(c.base)} → 回 ${c.rate}%，${money(c.reb)}`:`${money(c.base)} → 未達級距，免回金`;
   $('fare').placeholder='自動：'+money(c.auto);
-  $('tipHint').textContent=`應收 ${money(c.fare)}`+(c.waitFee?`（含等待費 ${money(c.waitFee)}）`:'')+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金以 ${S.tipReb?'含小費總額':'應收車資（不含小費）'}計算。`;
+  $('tipHint').textContent=`應收 ${money(c.fare)}`+`（${f.km>0&&c.bk!==f.km?`里程 ${f.km} 公里進位為 ${c.bk} 公里`:`計費 ${c.bk} 公里`}${c.waitFee?`，含等待費 ${money(c.waitFee)}`:''}）`+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金以 ${S.tipReb?'含小費總額':'應收車資（不含小費）'}計算。`;
   $('mProfit').textContent=money(c.profit);$('mProfit').classList.toggle('neg',c.profit<0);
   $('mFare').textContent=money(c.paid);$('mReb').textContent=money(c.reb);$('mNet').textContent=money(c.net);$('mCost').textContent=money(c.cost);
   const parts=[[c.reb,'#111'],[c.fuel,'#5e5e5e'],[c.wear,'#a8a8a8'],[f.toll+f.other,'#f2c2ad'],[Math.max(0,c.profit),'#fff']],tot=parts.reduce((a,p)=>a+p[0],0)||1;
@@ -378,7 +378,7 @@ function update(){
     for(const id of['mProfit','mFare','mReb','mNet','mCost'])$(id).textContent='—';$('mProfit').classList.remove('neg');
     $('mDetail').textContent='輸入載客里程（或客人實付）開始計算';$('tipHint').textContent='';$('tierTxt').textContent='';$('gapWarn').hidden=true;
   }
-  $('miniProfit').textContent=$('mProfit').textContent;$('miniProfit').classList.toggle('neg',$('mProfit').classList.contains('neg'));$('miniSub').textContent=$('mProfit').textContent==='—'?'輸入里程開始計算':`收 ${$('mFare').textContent}｜回 ${$('mReb').textContent}｜成本 ${$('mCost').textContent}`;
+  {const em=$('mProfit').textContent==='—';$('miniProfit').textContent=em?'—':$('mFare').textContent;$('miniProfit').classList.remove('neg');$('miniSub').textContent=em?'輸入里程開始計算':`淨利 ${$('mProfit').textContent}｜回 ${$('mReb').textContent}｜成本 ${$('mCost').textContent}`;}
   const o=f.from,d=f.to;$('mapBtn').href=d?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}${o?`&waypoints=${encodeURIComponent(o)}`:''}&travelmode=driving&dir_action=navigate`:'https://www.google.com/maps';$('mapBtn').textContent=o&&d?'開 Google 導航（經上車點）':'開 Google 導航';
 }
 document.querySelectorAll('#v-calc input,#v-calc select').forEach(e=>e.addEventListener('input',update));
