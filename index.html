@@ -167,6 +167,7 @@ pre,.scroll{overflow-x:auto}
   .savebar .mini span{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .savebar .wide{width:auto;flex:none;margin:0;min-height:50px;padding:10px 20px;font-size:16px}
 }
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.lrow label{margin-top:0;margin-bottom:6px}.lrow .link.sm{font-size:13px;min-height:32px;padding:2px 0;gap:4px;display:inline-flex;align-items:center;text-decoration:none;color:var(--mute)}
 </style>
 
 
@@ -182,9 +183,8 @@ pre,.scroll{overflow-x:auto}
 <section class="view" id="v-calc">
   <div class="grid">
     <div class="card">
-      <div class="photo" data-photo><button class="pri" type="button" data-pick>上傳接單截圖，自動填地點</button><p class="hint" data-pmsg>拍照或截圖都可以，會讀出上下車地點。</p></div>
-      <div id="ocrPick" hidden><p class="best" id="ocrAsk">點選上車地點</p><div class="chips" id="ocrChips"></div><div class="acts"><button class="link" id="ocrSkip" type="button">這張找不到，改手動輸入</button></div></div>
-      <label for="from">上車地點</label><input id="from">
+            <div id="ocrPick" hidden><p class="best" id="ocrAsk">點選上車地點</p><div class="chips" id="ocrChips"></div><div class="acts"><button class="link" id="ocrSkip" type="button">這張找不到，改手動輸入</button></div></div>
+      <div class="lrow"><label for="from">上車地點</label><button class="link sm" type="button" data-pick><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>用截圖自動填</button></div><p class="hint" data-pmsg></p><input id="from">
       <label for="to">下車地點</label><input id="to">
       <div class="navrow"><a class="btn" id="mapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener">開 Google 導航</a><button id="aiBtn" class="btn" type="button" hidden>AI 重新估算</button></div>
       <p class="hint" id="aiMsg"></p>
