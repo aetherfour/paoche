@@ -255,7 +255,7 @@ pre,.scroll{overflow-x:auto}
     <div class="card a-t"><h2>近 12 週走勢</h2><p class="hint" style="margin-top:-6px">奶茶色長條＝每週淨利，黑線＝時薪</p><div class="fig sm"><svg id="trend" role="img" aria-label="近 12 週淨利與時薪"></svg></div></div>
     <div class="card a-l"><h2>長短單比較</h2><div id="lenBox"></div></div>
     <div class="card a-b"><h2>錢去了哪裡</h2><div id="breakdown"></div><p class="hint" id="kmLine"></p></div>
-    <div class="card a-g"><h2>回金斷層</h2><div id="gapBox"></div></div>
+    <div class="card a-g"><h2>回金避雷區</h2><p class="hint" style="margin-top:-6px">車資剛好超過回金級距時，整單回金後反而拿得比較少，這些價格區間要小心。</p><div id="gapBox"></div></div>
   </div>
   <div class="sync-bar mob" id="toPcBar" style="margin:16px 0 0"><span>想在電腦大螢幕看分析？</span><button class="pri" type="button" data-share>傳到電腦</button></div>
 </section>
@@ -378,7 +378,7 @@ function resetForm(){exitEdit();for(const id of['from','to','note','fare','empty
 function update(){
   const f=readForm(),c=calc(f);
   $('rebBox').hidden=!f.rebOn;
-  {const g=f.rebOn?gapOf(c.base):null;$('gapWarn').hidden=!g;if(g)$('gapWarn').textContent=`回金斷層：車資 ${money(c.base)} 回 ${g.r}% 後實收 ${money(c.base*(1-g.r/100))}，比車資 ${money(g.th)} 時（實收 ${money(g.keep)}）還少 ${money(g.loss)}。車資要到 ${money(Math.ceil(g.end))} 以上才划算。`}
+  {const g=f.rebOn?gapOf(c.base):null;$('gapWarn').hidden=!g;if(g)$('gapWarn').textContent=`回金避雷區：車資 ${money(c.base)} 回 ${g.r}% 後實收 ${money(c.base*(1-g.r/100))}，比車資 ${money(g.th)} 時（實收 ${money(g.keep)}）還少 ${money(g.loss)}。車資要到 ${money(Math.ceil(g.end))} 以上才划算。`}
   $('tierTxt').textContent=c.rate?`${money(c.base)} → 回 ${c.rate}%，${money(c.reb)}`:`${money(c.base)} → 未達級距，免回金`;
   $('fare').placeholder='自動：'+money(c.auto);
   $('tipHint').textContent=`應收 ${money(c.fare)}`+`（${f.km>0&&c.bk!==f.km?`里程 ${f.km} 公里進位為 ${c.bk} 公里`:`計費 ${c.bk} 公里`}${c.waitFee?`，含等待費 ${money(c.waitFee)}`:''}）`+(f.paid>0?(c.tip>0?`，客人付 ${money(c.paid)}，小費 ${money(c.tip)}`:c.tip<0?`，客人少付 ${money(-c.tip)}`:'，剛好整數'):'')+`。回金照車資計算（含等待費），小費不回金。`;
@@ -523,7 +523,7 @@ function renderShiftList(){const L=[...shifts].sort((a,b)=>b.start-a.start).slic
 function hoursIn(a,b){let h=0;for(const x of shifts){const e=x.end||Date.now();h+=Math.max(0,Math.min(e,b)-Math.max(x.start,a))}return h/36e5}
 function estHours(list){const days={};for(const t of list){const k=new Date(t.ts).toDateString();(days[k]=days[k]||[]).push(t.ts)}let h=0;for(const v of Object.values(days))h+=(Math.max(...v)-Math.min(...v))/36e5+0.5;return h}
 
-// ---- 回金斷層 ----
+// ---- 回金避雷區 ----
 function gapZones(){const t=[...S.tiers].filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);let prev=0;return t.map(([th,r])=>{const keep=th*(1-prev/100),z={th,r,prev,keep,end:r<100?keep/(1-r/100):Infinity};prev=r;return z})}
 function gapOf(base){for(const z of gapZones())if(base>z.th&&base<z.end)return{...z,loss:z.keep-base*(1-z.r/100)};return null}
 
@@ -620,7 +620,7 @@ function renderStats(){
   ].map(k=>`<div class="kpi ${k[0]}"><small>${k[1]}</small><b class="num">${k[2]}</b></div>`).join('');
   $('kmLine').textContent=`總里程 ${s.km.toFixed(1)} 公里，每公里淨利 ${s.km?money(s.profit/s.km):'$0'}。`+(est?'時薪為估算：這段期間沒有打卡，以每天第一單到最後一單的時間再加半小時計算。':'');
   {const base=t=>t.fare;const g=list.map(t=>({t,g:t.rebOn?gapOf(base(t)):null})).filter(x=>x.g);const loss=g.reduce((v,x)=>v+x.g.loss,0);const zs=gapZones().filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th);
-   $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在斷層區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在斷層區。</p>`)+`<p class="hint">斷層區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有斷層'}。以現在設定的級距計算。</p>`}
+   $('gapBox').innerHTML=(g.length?`<p class="best">這段期間有 ${g.length} 單落在避雷區，共少賺 <span class="num" style="color:var(--red2);font-size:22px">${money(loss)}</span></p>`+g.slice(0,6).map(x=>`<div class="gaprow"><span>${esc(x.t.from||'—')} → ${esc(x.t.to||'—')}<br><small style="color:var(--mute)">車資 ${money(base(x.t))}，回 ${x.g.r}%</small></span><span class="num negc">少 ${money(x.g.loss)}</span></div>`).join(''):`<p class="best">這段期間沒有單落在避雷區。</p>`)+`<p class="hint">避雷區：${zs.length?zs.map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元（實收比 ${z.th} 元時少）`).join('、'):'目前級距沒有避雷區'}。以現在設定的級距計算。</p>`}
   $('chartTitle').textContent=period==='day'?'每小時淨利':R.monthly?'每月淨利':'每日淨利';
   renderLen(list);
   R.vals=R.units.map(u=>sum(list.filter(t=>t.ts>=u.s&&t.ts<u.e)).profit);
@@ -717,7 +717,7 @@ $('copyCsv').onclick=async()=>{const h='時間,上車,下車,載客公里,空車
 const SF={sBase:'base',sPerKm:'perKm',sMin:'min',sHome:'home',sFast:'fast',sFastPct:'fastPct',sKmKwh:'kmKwh',sWait:'waitRate',sWear:'wear',sEmpty:'empty'};
 function tierRowsHtml(){$('tierRows').innerHTML=S.tiers.map((t,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;margin-bottom:8px"><div><input aria-label="門檻 ${i+1}（元）" data-tt="${i}" type="number" min="0" value="${esc(t[0])}" placeholder="超過幾元"></div><div><input aria-label="比例 ${i+1}（%）" data-tp="${i}" type="number" min="0" step="0.1" value="${esc(t[1])}" placeholder="回金 %"></div><button type="button" class="del" data-tdel="${i}" aria-label="刪除這一級">刪除</button></div>`).join('');tierHint()}
 function readTiers(){return S.tiers.map((_,i)=>[n(document.querySelector(`[data-tt="${i}"]`).value),n(document.querySelector(`[data-tp="${i}"]`).value)])}
-function tierHint(){const t0=S.tiers;S.tiers=readTiers();const zs=gapZones();S.tiers=t0;const zt=zs.filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th).map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元`).join('、');const t=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);$('tierHint').textContent=t.length?`${t[0][0]} 元以下免回金；`+t.map((x,i)=>`${x[0]+1}${t[i+1]?'–'+t[i+1][0]:' 元以上'}${t[i+1]?' 元':''} 回 ${x[1]}%`).join('；')+`。例：車資 $650 → 回 ${(()=>{let r=0;for(const x of t)if(650>x[0])r=x[1];return r})()}%`:'未設定級距';if(zt)$('tierHint').textContent+=`。斷層區（實收反而比門檻價少）：${zt}`}
+function tierHint(){const t0=S.tiers;S.tiers=readTiers();const zs=gapZones();S.tiers=t0;const zt=zs.filter(z=>isFinite(z.end)&&Math.ceil(z.end)-1>z.th).map(z=>`${z.th+1}–${Math.ceil(z.end)-1} 元`).join('、');const t=readTiers().filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);$('tierHint').textContent=t.length?`${t[0][0]} 元以下免回金；`+t.map((x,i)=>`${x[0]+1}${t[i+1]?'–'+t[i+1][0]:' 元以上'}${t[i+1]?' 元':''} 回 ${x[1]}%`).join('；')+`。例：車資 $650 → 回 ${(()=>{let r=0;for(const x of t)if(650>x[0])r=x[1];return r})()}%`:'未設定級距';if(zt)$('tierHint').textContent+=`。避雷區（實收反而比門檻價少）：${zt}`}
 $('tierRows').addEventListener('input',tierHint);
 $('tierRows').addEventListener('click',e=>{const b=e.target.closest('[data-tdel]');if(!b)return;S.tiers=readTiers();S.tiers.splice(+b.dataset.tdel,1);tierRowsHtml()});
 $('tierAdd').onclick=()=>{S.tiers=readTiers();const last=S.tiers[S.tiers.length-1];S.tiers.push(last?[last[0]+300,last[1]+5]:[300,10]);tierRowsHtml()};
