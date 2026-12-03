@@ -170,6 +170,7 @@ pre,.scroll{overflow-x:auto}
   .savebar .wide{width:auto;flex:none;margin:0;min-height:50px;padding:10px 20px;font-size:16px}
 }
 .lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.lrow label{margin-top:0;margin-bottom:6px}.lrow .link.sm{font-size:13px;min-height:32px;padding:2px 0;gap:4px;display:inline-flex;align-items:center;text-decoration:none;color:var(--mute)}
+.editbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 6px;padding:10px 14px;background:var(--soft);border-radius:14px;font-size:14px;font-weight:700}.editbar span{flex:1 1 200px}
 </style>
 
 
@@ -185,6 +186,7 @@ pre,.scroll{overflow-x:auto}
 <section class="view" id="v-calc">
   <div class="grid">
     <div class="card">
+      <div class="editbar" id="editBar" hidden><span id="editTxt"></span><button class="link" id="editCancel" type="button">取消編輯</button></div>
             <div id="ocrPick" hidden><p class="best" id="ocrAsk">點選上車地點</p><div class="chips" id="ocrChips"></div><div class="acts"><button class="link" id="ocrSkip" type="button">這張找不到，改手動輸入</button></div></div>
       <div class="lrow"><label for="from">上車地點</label><button class="link sm" type="button" data-pick><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>用截圖自動填</button></div><p class="hint" data-pmsg></p><input id="from">
       <label for="to">下車地點</label><input id="to">
@@ -371,7 +373,9 @@ function calc(i){
 }
 function readForm(){return{from:$('from').value.trim(),to:$('to').value.trim(),km:n($('km').value),emptyKm:$('emptyKm').value===''?S.empty:n($('emptyKm').value),wait:n($('wait').value),paid:n($('paid').value),toll:n($('toll').value),extra:n($('extra').value),other:n($('other').value),rebOn:$('rebOn').checked,fareOv:$('fare').value,note:$('note').value.trim()}}
 function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
-function resetForm(){for(const id of['from','to','note','fare','emptyKm','paid'])$(id).value='';for(const id of['km','toll','extra','other','wait'])$(id).value='';$('emptyKm').placeholder=S.empty;$('rebOn').checked=S.rebOn;$('when').value=nowLocal();$('aiMsg').textContent='';setSrc('none','');update()}
+let editId=null;
+function exitEdit(){editId=null;$('editBar').hidden=true;$('save').textContent='記錄這一單'}
+function resetForm(){exitEdit();for(const id of['from','to','note','fare','emptyKm','paid'])$(id).value='';for(const id of['km','toll','extra','other','wait'])$(id).value='';$('emptyKm').placeholder=S.empty;$('rebOn').checked=S.rebOn;$('when').value=nowLocal();$('aiMsg').textContent='';setSrc('none','');update()}
 function update(){
   const f=readForm(),c=calc(f);
   $('rebBox').hidden=!f.rebOn;
@@ -405,7 +409,9 @@ $('save').onclick=()=>{
   const f=readForm(),c=calc(f);
   if(f.km<=0&&!f.fareOv&&!(f.paid>0)){toast('請先填載客里程或車資');return}
   const ts=$('when').value?new Date($('when').value).getTime():Date.now();
-  saveTrip({id:'t'+ts.toString(36)+Math.random().toString(36).slice(2,6),ts,from:f.from,to:f.to,km:f.km,emptyKm:f.emptyKm,toll:f.toll,extra:f.extra,other:f.other,wait:f.wait,waitFee:Math.round(c.waitFee),tip:Math.round(c.tip),total:Math.round(c.paid),rebOn:f.rebOn,fare:Math.round(c.fare),reb:Math.round(c.reb),fuel:Math.round(c.fuel),wear:Math.round(c.wear),cost:Math.round(c.cost),profit:Math.round(c.profit),note:f.note});
+  const rec={id:editId||('t'+ts.toString(36)+Math.random().toString(36).slice(2,6)),ts,from:f.from,to:f.to,km:f.km,emptyKm:f.emptyKm,toll:f.toll,extra:f.extra,other:f.other,wait:f.wait,waitFee:Math.round(c.waitFee),tip:Math.round(c.tip),total:Math.round(c.paid),rebOn:f.rebOn,fare:Math.round(c.fare),reb:Math.round(c.reb),fuel:Math.round(c.fuel),wear:Math.round(c.wear),cost:Math.round(c.cost),profit:Math.round(c.profit),note:f.note};
+  if(editId){const k=trips.findIndex(x=>x.id===editId);if(k>=0)trips[k]=rec;else trips.push(rec);LS.set('drv_t',trips);if(tripCol){tripCol.doc(rec.id).set(rec).catch(()=>{})}renderAll();const back=editId;resetForm();toast('已更新這一單：淨利 '+money(c.profit));location.hash='#log';return}
+  saveTrip(rec);
   toast('已記錄：淨利 '+money(c.profit));resetForm();
 };
 $('reset').onclick=resetForm;
@@ -679,9 +685,20 @@ function renderLog(){
   const list=[...trips].filter(t=>!q||[t.from,t.to,t.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
   if(!list.length){$('logList').innerHTML=`<div class="empty">${trips.length?'找不到符合的紀錄':'還沒有紀錄。到「算一單」算完按「記錄這一單」就會出現在這裡。'}</div>`;return}
   const groups={};for(const t of list){const d=new Date(t.ts),k=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;(groups[k]=groups[k]||[]).push(t)}
-  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span class="num ${s.profit<0?'negc':'pos'}">${money(s.profit)}</span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money(t.total??t.fare)}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  $('logList').innerHTML=Object.entries(groups).map(([k,ts])=>{const s=sum(ts);return`<div class="day"><span>${k}（${ts.length} 單）</span><span class="num ${s.profit<0?'negc':'pos'}">${money(s.profit)}</span></div><div class="card" style="padding:4px 12px"><table class="stack"><thead><tr><th>時間</th><th>路線</th><th class="r">公里</th><th class="r">收入</th><th class="r">回金</th><th class="r">成本</th><th class="r">淨利</th><th></th></tr></thead><tbody>${ts.map(t=>{const d=new Date(t.ts);return`<tr><td class="num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.from||'—')} → ${esc(t.to||'—')}${t.note?`<br><small style="color:var(--mute)">${esc(t.note)}</small>`:''}</td><td class="r num">${n(t.km).toFixed(1)}</td><td class="r num">${money(t.total??t.fare)}${t.tip>0?`<br><small style="color:var(--mute)">小費 ${money(t.tip)}</small>`:''}</td><td class="r num bl">${t.reb?money(t.reb):'—'}</td><td class="r num">${money(t.cost)}</td><td class="r num ${t.profit<0?'negc':'pos'}">${money(t.profit)}</td><td class="r"><button class="del" data-edit="${esc(t.id)}" type="button">編輯</button> <button class="del" data-del="${esc(t.id)}" type="button">刪除</button></td></tr>`}).join('')}</tbody></table></div>`}).join('');
 }
-$('logList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)delTrip(b.dataset.del)});
+$('logList').addEventListener('click',e=>{const ed=e.target.closest('[data-edit]');if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest('[data-del]');if(b)delTrip(b.dataset.del)});
+function startEdit(id){const t=trips.find(x=>x.id===id);if(!t)return;resetForm();
+  const set=(k,v)=>{$(k).value=(v===undefined||v===null||v===0||v==='')?'':v};
+  set('from',t.from);set('to',t.to);set('km',t.km);$('emptyKm').value=t.emptyKm??'';set('toll',t.toll);set('extra',t.extra);set('other',t.other);set('wait',t.wait);set('note',t.note);
+  $('paid').value=t.tip?(t.total??''):'';$('rebOn').checked=!!t.rebOn;
+  {const d=new Date(t.ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('when').value=d.toISOString().slice(0,16)}
+  if((t.toll||t.extra||t.other||t.note)||(t.emptyKm!==undefined&&t.emptyKm!==S.empty))document.querySelector('.more').open=true;
+  update();const c=calc(readForm());let note='';
+  if(Math.round(c.fare)!==t.fare){$('fare').value=t.fare-(t.extra||0);document.querySelector('.more').open=true;update();note='，已帶入原本的車資，改了里程想重算請清空「應收車資」'}
+  editId=id;const d=new Date(t.ts);$('editTxt').textContent=`正在編輯 ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 那一單${note}`;$('editBar').hidden=false;$('save').textContent='儲存修改';
+  location.hash='#calc';setTimeout(()=>scrollTo(0,0),30)}
+$('editCancel').onclick=()=>{resetForm();location.hash='#log'};
 $('q').addEventListener('input',renderLog);
 $('copyCsv').onclick=async()=>{const h='時間,上車,下車,載客公里,空車公里,等待分鐘,等待費,應收車資,小費,總收入,回金,電費,折舊,過路其他,成本,淨利,備註';const rows=[...trips].sort((a,b)=>a.ts-b.ts).map(t=>[new Date(t.ts).toLocaleString('zh-TW',{hour12:false}),t.from,t.to,t.km,t.emptyKm,t.wait||0,t.waitFee||0,t.fare,t.tip||0,t.total??t.fare,t.reb,t.fuel,t.wear,(t.toll||0)+(t.other||0),t.cost,t.profit,t.note].map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(','));dl('跑車紀錄-'+stamp()+'.csv','\ufeff'+[h,...rows].join('\n'),'text/csv');toast('已下載 CSV，可用 Excel 或 Google 試算表打開')};
 
