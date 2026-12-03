@@ -1,0 +1,17 @@
+{
+  "name": "跑車，順起來（奶茶）",
+  "short_name": "跑車奶茶版",
+  "description": "跑車司機記帳工具：每趟利潤、回金、時薪與成效分析",
+  "lang": "zh-Hant-TW",
+  "start_url": "./#calc",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5efe6",
+  "theme_color": "#f5efe6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

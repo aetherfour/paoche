@@ -1,7 +1,8 @@
 // 跑車，順起來 — service worker
 // 更新網頁內容時，把版本號加 1，司機下次開啟就會拿到新版。
-const VERSION = 'paoche-v18';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'paoche-v19';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './milktea/', './milktea/manifest.webmanifest', './milktea/icons/icon-192.png', './milktea/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,9 +26,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(req).then(res => {
         const copy = res.clone();
-        caches.open(VERSION).then(c => c.put('./index.html', copy));
+        caches.open(VERSION).then(c => c.put(req, copy));   // 橘色版、奶茶版各自快取
         return res;
-      }).catch(() => caches.match('./index.html'))
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html')))
     );
     return;
   }
